@@ -1,6 +1,7 @@
 ﻿import os
 import sys
 import json
+import re
 import threading
 import ctypes
 import tkinter as tk
@@ -13,7 +14,7 @@ try:
 except Exception:
     pass
 
-APP_VERSION = "1.0.1.1"
+APP_VERSION = "1.0.1.2"
 CONFIG_FILE = os.path.join(os.path.expanduser("~"), ".media_downloader_config.json")
 
 def resource_path(relative_path):
@@ -46,13 +47,32 @@ def get_ffmpeg_dir():
 def get_changelog_path():
     return resource_path("CHANGELOG.md")
 
+def parse_changelog():
+    changelog_path = get_changelog_path()
+    versions_data = {}
+    if os.path.exists(changelog_path):
+        try:
+            with open(changelog_path, 'r', encoding='utf-8') as f:
+                content = f.read()
+            
+            parts = re.split(r'(^##\s+v[0-9].*?)', content, flags=re.MULTILINE)
+            for i in range(1, len(parts), 2):
+                header = parts[i].strip()
+                body = parts[i+1] if i+1 < len(parts) else ""
+                match = re.search(r'(v[0-9]+\.[0-9]+\.[0-9]+(?:\.[0-9]+)?)', header)
+                if match:
+                    ver_name = match.group(1)
+                    versions_data[ver_name] = (header + "\n" + body).strip()
+        except Exception:
+            pass
+    return versions_data
+
 class WhatNewDialog(tk.Toplevel):
     def __init__(self, parent):
         super().__init__(parent)
-        self.title(f"Что нового (v{APP_VERSION})")
-        self.geometry("500x450")
-        self.minsize(400, 300)
-        self.resizable(True, True)
+        self.title("Что нового (Changelog)")
+        self.geometry("480x400")
+        self.resizable(False, False)
         
         try:
             icon_path = resource_path("taskbar_icon.ico")
@@ -64,8 +84,8 @@ class WhatNewDialog(tk.Toplevel):
         self.transient(parent)
         self.grab_set()
 
-        dialog_w = 500
-        dialog_h = 450
+        dialog_w = 480
+        dialog_h = 400
 
         parent.update_idletasks()
         parent_x = parent.winfo_rootx()
@@ -80,32 +100,38 @@ class WhatNewDialog(tk.Toplevel):
         frame = ttk.Frame(self, padding=15)
         frame.pack(fill=tk.BOTH, expand=True)
 
-        lbl = ttk.Label(frame, text="История изменений (Changelog):", font=('Segoe UI', 11, 'bold'))
-        lbl.pack(anchor=tk.W, pady=(0, 10))
+        # Top frame for version selection dropdown
+        top_frame = ttk.Frame(frame)
+        top_frame.pack(fill=tk.X, pady=(0, 10))
 
+        lbl = ttk.Label(top_frame, text="Выберите версию:", font=('Segoe UI', 10, 'bold'))
+        lbl.pack(side=tk.LEFT, padx=(0, 10))
+
+        self.versions_data = parse_changelog()
+        self.version_list = list(self.versions_data.keys())
+        if not self.version_list:
+            self.version_list = [f"v{APP_VERSION}"]
+            self.versions_data[f"v{APP_VERSION}"] = "CHANGELOG.md не найден или пуст."
+
+        self.selected_version = tk.StringVar(value=self.version_list[0])
+        self.version_combo = ttk.Combobox(top_frame, textvariable=self.selected_version, values=self.version_list, state="readonly", font=('Segoe UI', 10), width=15)
+        self.version_combo.pack(side=tk.LEFT)
+        self.version_combo.bind("<<ComboboxSelected>>", self.on_version_selected)
+
+        # Text area with scrollbar
         text_frame = ttk.Frame(frame)
         text_frame.pack(fill=tk.BOTH, expand=True, pady=(0, 15))
 
-        text_area = tk.Text(text_frame, wrap=tk.WORD, font=('Consolas', 10), bg="#ffffff")
-        text_area.pack(side=tk.LEFT, fill=tk.BOTH, expand=True)
+        self.text_area = tk.Text(text_frame, wrap=tk.WORD, font=('Consolas', 10), bg="#ffffff")
+        self.text_area.pack(side=tk.LEFT, fill=tk.BOTH, expand=True)
 
-        scrollbar = ttk.Scrollbar(text_frame, orient=tk.VERTICAL, command=text_area.yview)
+        scrollbar = ttk.Scrollbar(text_frame, orient=tk.VERTICAL, command=self.text_area.yview)
         scrollbar.pack(side=tk.RIGHT, fill=tk.Y)
-        text_area.configure(yscrollcommand=scrollbar.set)
+        self.text_area.configure(yscrollcommand=scrollbar.set)
 
-        changelog_path = get_changelog_path()
-        if os.path.exists(changelog_path):
-            try:
-                with open(changelog_path, 'r', encoding='utf-8') as f:
-                    content = f.read()
-                text_area.insert(tk.END, content)
-            except Exception as e:
-                text_area.insert(tk.END, f"Не удалось загрузить CHANGELOG.md: {e}")
-        else:
-            text_area.insert(tk.END, "Файл CHANGELOG.md не найден.")
+        self.update_text_for_version(self.version_list[0])
 
-        text_area.config(state=tk.DISABLED)
-
+        # Close button fully visible at bottom
         close_btn = tk.Button(
             frame, 
             text="Закрыть", 
@@ -117,6 +143,17 @@ class WhatNewDialog(tk.Toplevel):
             padx=20, pady=5
         )
         close_btn.pack(anchor=tk.E)
+
+    def on_version_selected(self, event):
+        ver = self.selected_version.get()
+        self.update_text_for_version(ver)
+
+    def update_text_for_version(self, ver):
+        self.text_area.config(state=tk.NORMAL)
+        self.text_area.delete("1.0", tk.END)
+        content = self.versions_data.get(ver, "Информация о версии не найдена.")
+        self.text_area.insert(tk.END, content)
+        self.text_area.config(state=tk.DISABLED)
 
 class SuccessDialog(tk.Toplevel):
     def __init__(self, parent, message, folder_path):
@@ -213,7 +250,7 @@ class DownloaderApp:
         main_frame = ttk.Frame(self.root, padding=15)
         main_frame.pack(fill=tk.BOTH, expand=True)
 
-        # Title with version badge
+        # Title with version badge (only 'i')
         title_frame = ttk.Frame(main_frame)
         title_frame.pack(anchor=tk.W, pady=(0, 15), fill=tk.X)
 
@@ -222,13 +259,13 @@ class DownloaderApp:
 
         version_btn = tk.Button(
             title_frame, 
-            text=f"ℹ v{APP_VERSION}", 
+            text="ℹ", 
             bg="#3498db", 
             fg="white", 
-            font=('Segoe UI', 9, 'bold'),
+            font=('Segoe UI', 10, 'bold'),
             relief=tk.FLAT,
             command=self.open_what_new,
-            padx=8, pady=2
+            padx=10, pady=2
         )
         version_btn.pack(side=tk.RIGHT)
 

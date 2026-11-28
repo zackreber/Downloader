@@ -14,7 +14,7 @@ try:
 except Exception:
     pass
 
-APP_VERSION = "1.0.1.2"
+APP_VERSION = "1.0.1.3"
 CONFIG_FILE = os.path.join(os.path.expanduser("~"), ".media_downloader_config.json")
 
 def resource_path(relative_path):
@@ -53,19 +53,30 @@ def parse_changelog():
     if os.path.exists(changelog_path):
         try:
             with open(changelog_path, 'r', encoding='utf-8') as f:
-                content = f.read()
+                lines = f.readlines()
             
-            parts = re.split(r'(^##\s+v[0-9].*?)', content, flags=re.MULTILINE)
-            for i in range(1, len(parts), 2):
-                header = parts[i].strip()
-                body = parts[i+1] if i+1 < len(parts) else ""
-                match = re.search(r'(v[0-9]+\.[0-9]+\.[0-9]+(?:\.[0-9]+)?)', header)
+            current_ver = None
+            current_lines = []
+            
+            for line in lines:
+                match = re.match(r'^##\s+(v[0-9]+\.[0-9]+\.[0-9]+(?:\.[0-9]+)?)', line.strip())
                 if match:
-                    ver_name = match.group(1)
-                    versions_data[ver_name] = (header + "\n" + body).strip()
+                    if current_ver:
+                        versions_data[current_ver] = "".join(current_lines).strip()
+                    current_ver = match.group(1)
+                    current_lines = [line]
+                elif current_ver:
+                    current_lines.append(line)
+            
+            if current_ver:
+                versions_data[current_ver] = "".join(current_lines).strip()
         except Exception:
             pass
     return versions_data
+
+def bind_entry_shortcuts(entry):
+    entry.bind("<Control-a>", lambda e: (entry.select_range(0, tk.END), "break"))
+    entry.bind("<Control-A>", lambda e: (entry.select_range(0, tk.END), "break"))
 
 class WhatNewDialog(tk.Toplevel):
     def __init__(self, parent):
@@ -279,6 +290,7 @@ class DownloaderApp:
         self.url_var = tk.StringVar()
         self.url_entry = tk.Entry(url_input_frame, textvariable=self.url_var, font=('Segoe UI', 10), bd=1, relief=tk.SOLID)
         self.url_entry.pack(side=tk.LEFT, fill=tk.X, expand=True, padx=(0, 10), ipady=4)
+        bind_entry_shortcuts(self.url_entry)
 
         btn_paste = ttk.Button(url_input_frame, text="📋 Вставить", command=self.paste_from_clipboard)
         btn_paste.pack(side=tk.RIGHT)
@@ -297,6 +309,7 @@ class DownloaderApp:
         self.dir_var = tk.StringVar(value=default_dir)
         self.dir_entry = tk.Entry(dir_frame, textvariable=self.dir_var, font=('Segoe UI', 10), bd=1, relief=tk.SOLID)
         self.dir_entry.pack(side=tk.LEFT, fill=tk.X, expand=True, padx=(0, 10), ipady=4)
+        bind_entry_shortcuts(self.dir_entry)
 
         btn_browse = ttk.Button(dir_frame, text="📁 Обзор...", command=self.select_directory)
         btn_browse.pack(side=tk.RIGHT)
@@ -339,6 +352,7 @@ class DownloaderApp:
         self.filename_var = tk.StringVar()
         self.filename_entry = tk.Entry(main_frame, textvariable=self.filename_var, font=('Segoe UI', 10), bd=1, relief=tk.SOLID)
         self.filename_entry.pack(fill=tk.X, pady=(0, 15), ipady=4)
+        bind_entry_shortcuts(self.filename_entry)
 
         # 5. Download Button
         self.download_btn = tk.Button(

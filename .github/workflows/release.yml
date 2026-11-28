@@ -33,7 +33,7 @@ jobs:
 
     - name: Build with PyInstaller
       run: |
-        pyinstaller --onefile --windowed --add-binary "ffmpeg.exe;." downloader.py
+        pyinstaller --onefile --windowed --add-binary "ffmpeg.exe;." --add-data "CHANGELOG.md;." downloader.py
 
     - name: Create GitHub Release and Upload Asset
       uses: softprops/action-gh-release@v2

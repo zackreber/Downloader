@@ -6,7 +6,7 @@ import tkinter as tk
 from tkinter import ttk, filedialog, messagebox
 import yt_dlp
 
-APP_VERSION = "1.0.0"
+APP_VERSION = "1.0.1"
 CONFIG_FILE = os.path.join(os.path.expanduser("~"), ".media_downloader_config.json")
 
 def load_config():
@@ -35,6 +35,78 @@ def get_ffmpeg_dir():
     if os.path.exists(ffmpeg_path):
         return base_path
     return None
+
+def get_changelog_path():
+    if getattr(sys, 'frozen', False):
+        base_path = sys._MEIPASS
+    else:
+        base_path = os.path.dirname(os.path.abspath(__file__))
+    return os.path.join(base_path, "CHANGELOG.md")
+
+class WhatNewDialog(tk.Toplevel):
+    def __init__(self, parent):
+        super().__init__(parent)
+        self.title(f"Что нового (v{APP_VERSION})")
+        self.geometry("500x450")
+        self.minsize(400, 300)
+        self.resizable(True, True)
+        
+        self.transient(parent)
+        self.grab_set()
+
+        dialog_w = 500
+        dialog_h = 450
+
+        parent.update_idletasks()
+        parent_x = parent.winfo_rootx()
+        parent_y = parent.winfo_rooty()
+        parent_w = parent.winfo_width()
+        parent_h = parent.winfo_height()
+
+        x = parent_x + (parent_w - dialog_w) // 2
+        y = parent_y + (parent_h - dialog_h) // 2
+        self.geometry(f"{dialog_w}x{dialog_h}+{x}+{y}")
+
+        frame = ttk.Frame(self, padding=15)
+        frame.pack(fill=tk.BOTH, expand=True)
+
+        lbl = ttk.Label(frame, text="История изменений (Changelog):", font=('Segoe UI', 11, 'bold'))
+        lbl.pack(anchor=tk.W, pady=(0, 10))
+
+        text_frame = ttk.Frame(frame)
+        text_frame.pack(fill=tk.BOTH, expand=True, pady=(0, 15))
+
+        text_area = tk.Text(text_frame, wrap=tk.WORD, font=('Consolas', 10), bg="#ffffff")
+        text_area.pack(side=tk.LEFT, fill=tk.BOTH, expand=True)
+
+        scrollbar = ttk.Scrollbar(text_frame, orient=tk.VERTICAL, command=text_area.yview)
+        scrollbar.pack(side=tk.RIGHT, fill=tk.Y)
+        text_area.configure(yscrollcommand=scrollbar.set)
+
+        changelog_path = get_changelog_path()
+        if os.path.exists(changelog_path):
+            try:
+                with open(changelog_path, 'r', encoding='utf-8') as f:
+                    content = f.read()
+                text_area.insert(tk.END, content)
+            except Exception as e:
+                text_area.insert(tk.END, f"Не удалось загрузить CHANGELOG.md: {e}")
+        else:
+            text_area.insert(tk.END, "Файл CHANGELOG.md не найден.")
+
+        text_area.config(state=tk.DISABLED)
+
+        close_btn = tk.Button(
+            frame, 
+            text="Закрыть", 
+            bg="#27ae60", 
+            fg="white", 
+            font=('Segoe UI', 10, 'bold'),
+            relief=tk.FLAT,
+            command=self.destroy,
+            padx=20, pady=5
+        )
+        close_btn.pack(anchor=tk.E)
 
 class SuccessDialog(tk.Toplevel):
     def __init__(self, parent, message, folder_path):
@@ -117,10 +189,24 @@ class DownloaderApp:
         main_frame = ttk.Frame(self.root, padding=15)
         main_frame.pack(fill=tk.BOTH, expand=True)
 
-        # Title with version
-        title_text = f"📥 Загрузчик видео и фото (v{APP_VERSION})"
-        title_label = ttk.Label(main_frame, text=title_text, font=('Segoe UI', 14, 'bold'))
-        title_label.pack(anchor=tk.W, pady=(0, 15))
+        # Title with version badge
+        title_frame = ttk.Frame(main_frame)
+        title_frame.pack(anchor=tk.W, pady=(0, 15), fill=tk.X)
+
+        title_label = ttk.Label(title_frame, text="📥 Загрузчик видео и фото", font=('Segoe UI', 14, 'bold'))
+        title_label.pack(side=tk.LEFT)
+
+        version_btn = tk.Button(
+            title_frame, 
+            text=f"ℹ v{APP_VERSION}", 
+            bg="#3498db", 
+            fg="white", 
+            font=('Segoe UI', 9, 'bold'),
+            relief=tk.FLAT,
+            command=self.open_what_new,
+            padx=8, pady=2
+        )
+        version_btn.pack(side=tk.RIGHT)
 
         # 1. URL Input with Paste Button
         lbl_url = ttk.Label(main_frame, text="Ссылка на видео / фото / плейлист:", font=('Segoe UI', 10, 'bold'))
@@ -223,6 +309,9 @@ class DownloaderApp:
         scrollbar = ttk.Scrollbar(log_frame, orient=tk.VERTICAL, command=self.log_text.yview)
         scrollbar.pack(side=tk.RIGHT, fill=tk.Y)
         self.log_text.configure(yscrollcommand=scrollbar.set)
+
+    def open_what_new(self):
+        WhatNewDialog(self.root)
 
     def paste_from_clipboard(self):
         try:

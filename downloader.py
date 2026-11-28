@@ -2,12 +2,27 @@
 import sys
 import json
 import threading
+import ctypes
 import tkinter as tk
 from tkinter import ttk, filedialog, messagebox
 import yt_dlp
 
-APP_VERSION = "1.0.1"
+# Set AppUserModelID so Windows displays the correct taskbar icon instead of python default
+try:
+    ctypes.windll.shell32.SetCurrentProcessExplicitAppUserModelID("zackreber.downloader.app")
+except Exception:
+    pass
+
+APP_VERSION = "1.0.1.1"
 CONFIG_FILE = os.path.join(os.path.expanduser("~"), ".media_downloader_config.json")
+
+def resource_path(relative_path):
+    """ Get absolute path to resource, works for dev and for PyInstaller """
+    try:
+        base_path = sys._MEIPASS
+    except Exception:
+        base_path = os.path.dirname(os.path.abspath(__file__))
+    return os.path.join(base_path, relative_path)
 
 def load_config():
     try:
@@ -26,22 +41,10 @@ def save_config(data):
         pass
 
 def get_ffmpeg_dir():
-    if getattr(sys, 'frozen', False):
-        base_path = sys._MEIPASS
-    else:
-        base_path = os.path.dirname(os.path.abspath(__file__))
-    
-    ffmpeg_path = os.path.join(base_path, "ffmpeg.exe")
-    if os.path.exists(ffmpeg_path):
-        return base_path
-    return None
+    return resource_path("")
 
 def get_changelog_path():
-    if getattr(sys, 'frozen', False):
-        base_path = sys._MEIPASS
-    else:
-        base_path = os.path.dirname(os.path.abspath(__file__))
-    return os.path.join(base_path, "CHANGELOG.md")
+    return resource_path("CHANGELOG.md")
 
 class WhatNewDialog(tk.Toplevel):
     def __init__(self, parent):
@@ -51,6 +54,13 @@ class WhatNewDialog(tk.Toplevel):
         self.minsize(400, 300)
         self.resizable(True, True)
         
+        try:
+            icon_path = resource_path("taskbar_icon.ico")
+            if os.path.exists(icon_path):
+                self.iconbitmap(icon_path)
+        except Exception:
+            pass
+
         self.transient(parent)
         self.grab_set()
 
@@ -115,6 +125,13 @@ class SuccessDialog(tk.Toplevel):
         self.resizable(False, False)
         self.folder_path = folder_path
         
+        try:
+            icon_path = resource_path("taskbar_icon.ico")
+            if os.path.exists(icon_path):
+                self.iconbitmap(icon_path)
+        except Exception:
+            pass
+
         self.transient(parent)
         self.grab_set()
 
@@ -178,6 +195,13 @@ class DownloaderApp:
         self.root.title(f"YouTube & Instagram Downloader v{APP_VERSION}")
         self.root.geometry("700x670")
         self.root.minsize(650, 620)
+
+        try:
+            icon_path = resource_path("taskbar_icon.ico")
+            if os.path.exists(icon_path):
+                self.root.iconbitmap(icon_path)
+        except Exception:
+            pass
 
         style = ttk.Style()
         style.theme_use('clam')

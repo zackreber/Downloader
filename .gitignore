@@ -28,3 +28,6 @@ Downloads/
 
 Downloader.exe
 Downloader.zip
+
+# AI for OpenIDE — local agent state (chat transcripts, memory, snapshots; may contain secrets).
+!.aiforopenide/config.json

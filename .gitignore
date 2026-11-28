@@ -25,3 +25,6 @@ ffprobe.exe
 *.json
 *.log
 Downloads/
+
+Downloader.exe
+Downloader.zip

@@ -1,0 +1,27 @@
+﻿# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+.Python
+env/
+venv/
+ENV/
+.venv/
+
+# PyInstaller
+build/
+dist/
+*.spec
+
+# IDEs
+.idea/
+.vscode/
+.aiforopenide/
+
+# Binaries and Configs
+ffmpeg.exe
+ffprobe.exe
+*.json
+*.log
+Downloads/

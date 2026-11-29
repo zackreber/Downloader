@@ -13,6 +13,14 @@ ENV/
 build/
 dist/
 *.spec
+!Downloader.spec
+bin/
+*.egg-info/
+.pytest_cache/
+.ruff_cache/
+.diagnostics/
+aria2c.exe
+node.exe
 
 # IDEs
 .idea/

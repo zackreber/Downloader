@@ -1,3 +1,4 @@
+import contextlib
 import ctypes
 import tkinter as tk
 
@@ -5,12 +6,8 @@ from app.ui.main_window import DownloaderApp
 
 
 def main() -> None:
-    try:
-        ctypes.windll.shell32.SetCurrentProcessExplicitAppUserModelID(
-            "zackreber.downloader.app"
-        )
-    except Exception:
-        pass
+    with contextlib.suppress(Exception):
+        ctypes.windll.shell32.SetCurrentProcessExplicitAppUserModelID("zackreber.downloader.app")
 
     root = tk.Tk()
     DownloaderApp(root)

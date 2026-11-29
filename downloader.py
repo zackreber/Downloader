@@ -14,7 +14,7 @@ try:
 except Exception:
     pass
 
-APP_VERSION = "1.0.1.5"
+APP_VERSION = "1.0.1.6"
 CONFIG_FILE = os.path.join(os.path.expanduser("~"), ".media_downloader_config.json")
 
 def resource_path(relative_path):
@@ -75,8 +75,54 @@ def parse_changelog():
     return versions_data
 
 def bind_entry_shortcuts(entry):
-    entry.bind("<Control-a>", lambda e: (entry.select_range(0, tk.END), "break"))
-    entry.bind("<Control-A>", lambda e: (entry.select_range(0, tk.END), "break"))
+    def select_all(e):
+        entry.select_range(0, tk.END)
+        entry.icursor(tk.END)
+        return "break"
+
+    def copy_text(e):
+        try:
+            selected = entry.selection_get()
+            entry.clipboard_clear()
+            entry.clipboard_append(selected)
+        except Exception:
+            pass
+        return "break"
+
+    def paste_text(e):
+        try:
+            clipboard = entry.winfo_toplevel().clipboard_get()
+            if clipboard:
+                try:
+                    entry.delete(tk.SEL_FIRST, tk.SEL_LAST)
+                except tk.TclError:
+                    pass
+                entry.insert(tk.INSERT, clipboard)
+        except Exception:
+            pass
+        return "break"
+
+    def cut_text(e):
+        try:
+            selected = entry.selection_get()
+            entry.clipboard_clear()
+            entry.clipboard_append(selected)
+            try:
+                entry.delete(tk.SEL_FIRST, tk.SEL_LAST)
+            except tk.TclError:
+                pass
+        except Exception:
+            pass
+        return "break"
+
+    entry.bind("<Control-a>", select_all)
+    entry.bind("<Control-A>", select_all)
+    entry.bind("<Control-c>", copy_text)
+    entry.bind("<Control-C>", copy_text)
+    entry.bind("<Control-v>", paste_text)
+    entry.bind("<Control-V>", paste_text)
+    entry.bind("<Control-x>", cut_text)
+    entry.bind("<Control-X>", cut_text)
 
 class WhatNewDialog(tk.Toplevel):
     def __init__(self, parent):
@@ -465,6 +511,8 @@ class DownloaderApp:
                 'progress_hooks': [self.progress_hook],
                 'quiet': True,
                 'no_warnings': True,
+                'socket_timeout': 30,
+                'nocheckcertificate': True,
             }
 
             ffmpeg_dir = get_ffmpeg_dir()

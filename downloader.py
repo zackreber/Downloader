@@ -14,7 +14,7 @@ try:
 except Exception:
     pass
 
-APP_VERSION = "1.0.1.4"
+APP_VERSION = "1.0.1.5"
 CONFIG_FILE = os.path.join(os.path.expanduser("~"), ".media_downloader_config.json")
 
 def resource_path(relative_path):
@@ -240,7 +240,7 @@ class SuccessDialog(tk.Toplevel):
 class DownloaderApp:
     def __init__(self, root):
         self.root = root
-        self.root.title(f"YouTube & Instagram Downloader v{APP_VERSION}")
+        self.root.title(f"YouTube, Instagram & Threads Downloader v{APP_VERSION}")
         self.root.geometry("700x670")
         self.root.minsize(650, 620)
 
@@ -265,7 +265,7 @@ class DownloaderApp:
         title_frame = ttk.Frame(main_frame)
         title_frame.pack(anchor=tk.W, pady=(0, 15), fill=tk.X)
 
-        title_label = ttk.Label(title_frame, text="📥 Загрузчик видео и фото", font=('Segoe UI', 14, 'bold'))
+        title_label = ttk.Label(title_frame, text="📥 Загрузчик (YT, IG, Threads)", font=('Segoe UI', 14, 'bold'))
         title_label.pack(side=tk.LEFT)
 
         try:
@@ -305,7 +305,7 @@ class DownloaderApp:
         version_btn.pack(side=tk.RIGHT)
 
         # 1. URL Input with Paste Button
-        lbl_url = ttk.Label(main_frame, text="Ссылка на видео / фото / плейлист:", font=('Segoe UI', 10, 'bold'))
+        lbl_url = ttk.Label(main_frame, text="Ссылка на видео / фото (YouTube, Instagram, Threads):", font=('Segoe UI', 10, 'bold'))
         lbl_url.pack(anchor=tk.W, pady=(0, 5))
 
         url_input_frame = ttk.Frame(main_frame)

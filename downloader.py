@@ -14,7 +14,7 @@ try:
 except Exception:
     pass
 
-APP_VERSION = "1.0.1.9"
+APP_VERSION = "1.0.1.10"
 CONFIG_FILE = os.path.join(os.path.expanduser("~"), ".media_downloader_config.json")
 
 def resource_path(relative_path):
@@ -115,7 +115,6 @@ def bind_entry_shortcuts(entry):
             pass
         return "break"
 
-    # Explicit bindings for common hotkeys
     entry.bind("<Control-a>", select_all)
     entry.bind("<Control-A>", select_all)
     entry.bind("<Control-c>", copy_text)
@@ -305,7 +304,6 @@ class DownloaderApp:
         main_frame = ttk.Frame(self.root, padding=15)
         main_frame.pack(fill=tk.BOTH, expand=True)
 
-        # Title with info icon
         title_frame = ttk.Frame(main_frame)
         title_frame.pack(anchor=tk.W, pady=(0, 15), fill=tk.X)
 
@@ -326,7 +324,6 @@ class DownloaderApp:
             version_btn = tk.Button(title_frame, text="ℹ", bg="#3498db", fg="white", font=('Segoe UI', 10, 'bold'), relief=tk.FLAT, command=self.open_what_new, padx=10)
         version_btn.pack(side=tk.RIGHT)
 
-        # 1. Service Selection
         lbl_service = ttk.Label(main_frame, text="Выберите сервис:", font=('Segoe UI', 9, 'bold'))
         lbl_service.pack(anchor=tk.W, pady=(0, 3))
         
@@ -335,7 +332,6 @@ class DownloaderApp:
         self.service_combo['values'] = ("YouTube / Instagram", "Threads", "Twitter (X)")
         self.service_combo.pack(fill=tk.X, pady=(0, 10))
 
-        # 2. URL Input
         lbl_url = ttk.Label(main_frame, text="🔗 Ссылка на медиа:", font=('Segoe UI', 9, 'bold'))
         lbl_url.pack(anchor=tk.W, pady=(0, 3))
 
@@ -350,7 +346,6 @@ class DownloaderApp:
         btn_paste = ttk.Button(url_frame, text="📋 Вставить", command=lambda: self.paste_from_clipboard(self.url_var))
         btn_paste.pack(side=tk.RIGHT)
 
-        # 3. Save Directory Selection
         lbl_dir = ttk.Label(main_frame, text="📁 Папка сохранения:", font=('Segoe UI', 9, 'bold'))
         lbl_dir.pack(anchor=tk.W, pady=(0, 3))
 
@@ -365,7 +360,6 @@ class DownloaderApp:
         btn_browse = ttk.Button(dir_frame, text="📁 Обзор...", command=self.select_directory)
         btn_browse.pack(side=tk.RIGHT)
 
-        # 4. Processing Modes & Options
         options_frame = ttk.Frame(main_frame)
         options_frame.pack(fill=tk.X, pady=(0, 10))
 
@@ -379,16 +373,13 @@ class DownloaderApp:
         self.option_var = tk.StringVar(value="Лучшее качество (Видео+Аудио)")
         ttk.Combobox(opt_f, textvariable=self.option_var, values=("Лучшее качество (Видео+Аудио)", "1080p (Full HD)", "720p (HD)", "Только видео (без звука)", "Только аудио (MP3)", "Фото / Обложка"), state="readonly", font=('Segoe UI', 10)).pack(fill=tk.X)
 
-        # 5. Download Button
         self.download_btn = tk.Button(main_frame, text="⬇ СКАЧАТЬ", bg="#27ae60", fg="white", font=('Segoe UI', 12, 'bold'), relief=tk.FLAT, command=self.start_download)
         self.download_btn.pack(fill=tk.X, pady=(10, 10), ipady=6)
 
-        # Progress Bar
         self.progress_var = tk.DoubleVar(value=0)
         self.progress_bar = ttk.Progressbar(main_frame, variable=self.progress_var, maximum=100)
         self.progress_bar.pack(fill=tk.X, pady=(0, 5))
 
-        # Log Output Area
         ttk.Label(main_frame, text="Лог выполнения:", font=('Segoe UI', 9, 'bold')).pack(anchor=tk.W, pady=(0, 3))
         log_f = ttk.Frame(main_frame)
         log_f.pack(fill=tk.BOTH, expand=True)
@@ -439,41 +430,66 @@ class DownloaderApp:
         self.progress_var.set(0)
         self.log(f"--- Начало загрузки: {url} ---")
         
-        t = threading.Thread(target=self.download_worker, args=(url, save_path, self.mode_var.get(), self.option_var.get()))
+        t = threading.Thread(target=self.download_worker, args=(url, save_path, self.mode_var.get(), self.option_var.get(), service))
         t.daemon = True; t.start()
 
-    def download_worker(self, url, save_path, mode, option):
+    def download_worker(self, url, save_path, mode, option, service):
         try:
-            ydl_opts = {
-                'outtmpl': os.path.join(save_path, '%(title)s.%(ext)s'),
-                'progress_hooks': [self.progress_hook],
-                'quiet': True, 'no_warnings': True,
-                'socket_timeout': 15, # Shorter timeout for faster feedback
-                'nocheckcertificate': True,
-                'retries': 3,
-                'fragment_retries': 3,
-                # Resolve WinError 10054 by mimicking a browser and using proper headers
-                'user_agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/119.0.0.0 Safari/537.36',
-                'http_headers': {'Accept-Language': 'en-US,en;q=0.9', 'Referer': 'https://www.google.com/'}
-            }
-            ffmpeg_dir = get_ffmpeg_dir()
-            if ffmpeg_dir: ydl_opts['ffmpeg_location'] = ffmpeg_dir
-            
-            if mode == "Только информация": ydl_opts['simulate'] = True
-            if "1080p" in option: ydl_opts['format'] = 'bestvideo[height<=1080]+bestaudio/best'
-            elif "720p" in option: ydl_opts['format'] = 'bestvideo[height<=720]+bestaudio/best'
-            elif "Только видео" in option: ydl_opts['format'] = 'bestvideo'
-            elif "Только аудио" in option: 
-                ydl_opts.update({'format': 'bestaudio/best', 'postprocessors': [{'key': 'FFmpegExtractAudio', 'preferredcodec': 'mp3', 'preferredquality': '192'}]})
-            elif "Фото" in option: ydl_opts.update({'writethumbnail': True, 'skip_download': True})
-            else: ydl_opts['format'] = 'bestvideo+bestaudio/best'
-
-            with yt_dlp.YoutubeDL(ydl_opts) as ydl:
-                self.root.after(0, lambda: self.log("Получение информации..."))
-                ydl.extract_info(url, download=True)
-            self.root.after(0, lambda: self.on_download_success("Успешно!", save_path))
+            if service == "YouTube / Instagram":
+                self.download_youtube_instagram(url, save_path, mode, option)
+            else:
+                self.download_generic(url, save_path, mode, option)
         except Exception as e:
             self.root.after(0, lambda: self.on_download_error(str(e)))
+
+    def download_youtube_instagram(self, url, save_path, mode, option):
+        """Dedicated method for YouTube and Instagram downloads to ensure stability."""
+        ydl_opts = self.get_common_ydl_opts(save_path, mode, option)
+        
+        # Specific robustness options for YT/IG
+        ydl_opts.update({
+            'socket_timeout': 30,
+            'retries': 10,
+            'fragment_retries': 10,
+        })
+        
+        with yt_dlp.YoutubeDL(ydl_opts) as ydl:
+            self.root.after(0, lambda: self.log("Получение информации (YT/IG)..."))
+            ydl.extract_info(url, download=True)
+        self.root.after(0, lambda: self.on_download_success("Загрузка завершена!", save_path))
+
+    def download_generic(self, url, save_path, mode, option):
+        """Generic download method for Threads and Twitter."""
+        ydl_opts = self.get_common_ydl_opts(save_path, mode, option)
+        with yt_dlp.YoutubeDL(ydl_opts) as ydl:
+            self.root.after(0, lambda: self.log("Получение информации..."))
+            ydl.extract_info(url, download=True)
+        self.root.after(0, lambda: self.on_download_success("Загрузка завершена!", save_path))
+
+    def get_common_ydl_opts(self, save_path, mode, option):
+        ydl_opts = {
+            'outtmpl': os.path.join(save_path, '%(title)s.%(ext)s'),
+            'progress_hooks': [self.progress_hook],
+            'quiet': True, 
+            'no_warnings': True,
+            'nocheckcertificate': True,
+            'user_agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/119.0.0.0 Safari/537.36',
+            'http_headers': {'Accept-Language': 'en-US,en;q=0.9', 'Referer': 'https://www.google.com/'}
+        }
+        ffmpeg_dir = get_ffmpeg_dir()
+        if ffmpeg_dir: ydl_opts['ffmpeg_location'] = ffmpeg_dir
+        
+        if mode == "Только информация": ydl_opts['simulate'] = True
+        
+        if "1080p" in option: ydl_opts['format'] = 'bestvideo[height<=1080]+bestaudio/best'
+        elif "720p" in option: ydl_opts['format'] = 'bestvideo[height<=720]+bestaudio/best'
+        elif "Только видео" in option: ydl_opts['format'] = 'bestvideo'
+        elif "Только аудио" in option: 
+            ydl_opts.update({'format': 'bestaudio/best', 'postprocessors': [{'key': 'FFmpegExtractAudio', 'preferredcodec': 'mp3', 'preferredquality': '192'}]})
+        elif "Фото" in option: ydl_opts.update({'writethumbnail': True, 'skip_download': True})
+        else: ydl_opts['format'] = 'bestvideo+bestaudio/best'
+        
+        return ydl_opts
 
     def progress_hook(self, d):
         if d['status'] == 'downloading':

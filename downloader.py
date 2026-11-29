@@ -14,7 +14,7 @@ try:
 except Exception:
     pass
 
-APP_VERSION = "1.0.1.10"
+APP_VERSION = "1.0.1.11"
 CONFIG_FILE = os.path.join(os.path.expanduser("~"), ".media_downloader_config.json")
 
 def resource_path(relative_path):
@@ -115,6 +115,7 @@ def bind_entry_shortcuts(entry):
             pass
         return "break"
 
+    # Robust event binding for Windows and Tkinter
     entry.bind("<Control-a>", select_all)
     entry.bind("<Control-A>", select_all)
     entry.bind("<Control-c>", copy_text)
@@ -388,6 +389,9 @@ class DownloaderApp:
         scrollbar = ttk.Scrollbar(log_f, orient=tk.VERTICAL, command=self.log_text.yview)
         scrollbar.pack(side=tk.RIGHT, fill=tk.Y)
         self.log_text.configure(yscrollcommand=scrollbar.set)
+        
+        # Also bind shortcuts to save directory entry
+        bind_entry_shortcuts(self.dir_entry)
 
     def open_what_new(self): WhatNewDialog(self.root)
 
@@ -406,7 +410,7 @@ class DownloaderApp:
     def validate_url(self, url, service):
         service_patterns = {
             "YouTube / Instagram": [r"youtube\.com", r"youtu\.be", r"instagram\.com"],
-            "Threads": [r"threads\.net"],
+            "Threads": [r"threads\.net", r"threads\.com"],
             "Twitter (X)": [r"twitter\.com", r"x\.com"]
         }
         patterns = service_patterns.get(service, [])
@@ -419,7 +423,8 @@ class DownloaderApp:
         service = self.service_var.get()
         if not url: messagebox.showwarning("Внимание", "Введите ссылку!"); return
         if not self.validate_url(url, service):
-            messagebox.showerror("Ошибка валидации", f"Ссылка не соответствует выбранному сервису: {service}"); return
+            messagebox.showerror("Ошибка валидации", f"Введенная ссылка не соответствует выбранному сервису: '{service}'.\nПроверьте правильность выбранного сервиса или ссылки.")
+            return
 
         save_path = self.dir_var.get().strip()
         if not os.path.exists(save_path): messagebox.showwarning("Внимание", "Путь не существует!"); return
@@ -428,7 +433,7 @@ class DownloaderApp:
         save_config(self.config)
         self.download_btn.config(state=tk.DISABLED, bg="#bdc3c7")
         self.progress_var.set(0)
-        self.log(f"--- Начало загрузки: {url} ---")
+        self.log(f"--- Начало загрузки ({service}): {url} ---")
         
         t = threading.Thread(target=self.download_worker, args=(url, save_path, self.mode_var.get(), self.option_var.get(), service))
         t.daemon = True; t.start()
@@ -437,16 +442,18 @@ class DownloaderApp:
         try:
             if service == "YouTube / Instagram":
                 self.download_youtube_instagram(url, save_path, mode, option)
+            elif service == "Threads":
+                self.download_threads(url, save_path, mode, option)
+            elif service == "Twitter (X)":
+                self.download_twitter(url, save_path, mode, option)
             else:
-                self.download_generic(url, save_path, mode, option)
+                raise Exception("Неизвестный сервис")
         except Exception as e:
             self.root.after(0, lambda: self.on_download_error(str(e)))
 
     def download_youtube_instagram(self, url, save_path, mode, option):
-        """Dedicated method for YouTube and Instagram downloads to ensure stability."""
+        """Dedicated method for YouTube and Instagram downloads to ensure absolute stability."""
         ydl_opts = self.get_common_ydl_opts(save_path, mode, option)
-        
-        # Specific robustness options for YT/IG
         ydl_opts.update({
             'socket_timeout': 30,
             'retries': 10,
@@ -454,17 +461,37 @@ class DownloaderApp:
         })
         
         with yt_dlp.YoutubeDL(ydl_opts) as ydl:
-            self.root.after(0, lambda: self.log("Получение информации (YT/IG)..."))
+            self.root.after(0, lambda: self.log("Получение информации (YouTube / Instagram)..."))
             ydl.extract_info(url, download=True)
-        self.root.after(0, lambda: self.on_download_success("Загрузка завершена!", save_path))
+        self.root.after(0, lambda: self.on_download_success("Загрузка (YouTube / Instagram) успешно завершена!", save_path))
 
-    def download_generic(self, url, save_path, mode, option):
-        """Generic download method for Threads and Twitter."""
+    def download_threads(self, url, save_path, mode, option):
+        """Dedicated method for Threads downloads."""
         ydl_opts = self.get_common_ydl_opts(save_path, mode, option)
+        ydl_opts.update({
+            'socket_timeout': 30,
+            'retries': 10,
+        })
+        
         with yt_dlp.YoutubeDL(ydl_opts) as ydl:
-            self.root.after(0, lambda: self.log("Получение информации..."))
+            self.root.after(0, lambda: self.log("Получение информации (Threads)..."))
             ydl.extract_info(url, download=True)
-        self.root.after(0, lambda: self.on_download_success("Загрузка завершена!", save_path))
+        self.root.after(0, lambda: self.on_download_success("Загрузка (Threads) успешно завершена!", save_path))
+
+    def download_twitter(self, url, save_path, mode, option):
+        """Dedicated method for Twitter (X) downloads."""
+        ydl_opts = self.get_common_ydl_opts(save_path, mode, option)
+        ydl_opts.update({
+            'socket_timeout': 30,
+            'retries': 10,
+            # Twitter often requires specific extractor arguments or headers
+            'extractor_args': {'twitter': {'api': ['graphql']}}
+        })
+        
+        with yt_dlp.YoutubeDL(ydl_opts) as ydl:
+            self.root.after(0, lambda: self.log("Получение информации (Twitter / X)..."))
+            ydl.extract_info(url, download=True)
+        self.root.after(0, lambda: self.on_download_success("Загрузка (Twitter / X) успешно завершена!", save_path))
 
     def get_common_ydl_opts(self, save_path, mode, option):
         ydl_opts = {

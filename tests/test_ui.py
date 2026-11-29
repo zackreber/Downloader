@@ -15,16 +15,24 @@ from media_downloader.ui.window import MainWindow
 pytestmark = pytest.mark.gui
 
 
+@pytest.fixture(scope="module")
+def tk_session():
+    root = tk.Tk()
+    root.withdraw()
+    yield root
+    root.destroy()
+
+
 @pytest.fixture
-def app(tmp_path, request, monkeypatch):
+def app(tmp_path, request, monkeypatch, tk_session):
     if getattr(request, "param", None):
         width, height = request.param
         monkeypatch.setattr(
             "media_downloader.ui.placement.screen_bounds", lambda _: (0, 0, width, height)
         )
-    root = tk.Tk()
+    root = tk.Toplevel(tk_session)
     errors = []
-    root.report_callback_exception = lambda *error: errors.append(error)
+    tk_session.report_callback_exception = lambda *error: errors.append(error)
     view = MainWindow(root, tmp_path)
     root.update()
     try:

@@ -32,6 +32,11 @@ PyInstaller 6.22.3. The suite includes a compact-window regression for a 1024×7
 desktop with taskbar space reserved. Ruff checks the application, tests, scripts
 and PyInstaller spec.
 
+The clean Windows CI run exposed Chocolatey's launcher being copied instead of
+the portable Aria2 binary. Tool preparation now resolves the installed executable
+and verifies it with `--version`; the resolver has dedicated regression tests.
+GUI tests share one Tcl/Tk interpreter and create isolated application windows.
+
 A separate live check downloaded a complete public YouTube video at a 720p limit
 through Aria2: 47,973,160 bytes, 130.69 seconds, one automatic recovery. FFmpeg
 successfully decoded the entire resulting file. The initial live attempt exposed

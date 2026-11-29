@@ -12,6 +12,19 @@ def project_directory() -> Path:
     return Path(__file__).resolve().parents[2]
 
 
+def portable_binary_path(path: Path) -> Path:
+    """Chocolatey's launcher needs sidecars; package the actual Aria2 executable."""
+    chocolatey = Path(os.environ.get("ChocolateyInstall", "C:/ProgramData/chocolatey"))
+    if (
+        path.name.lower() == "aria2c.exe"
+        and path.parent.resolve() == (chocolatey / "bin").resolve()
+    ):
+        candidates = sorted((chocolatey / "lib" / "aria2" / "tools").rglob("aria2c.exe"))
+        if candidates:
+            return candidates[0]
+    return path
+
+
 def find_binary(name: str) -> Path | None:
     filename = name + (".exe" if os.name == "nt" else "")
     roots = []
@@ -25,7 +38,7 @@ def find_binary(name: str) -> Path | None:
             if candidate.is_file():
                 return candidate
     found = shutil.which(name)
-    return Path(found) if found else None
+    return portable_binary_path(Path(found)) if found else None
 
 
 @dataclass(frozen=True)

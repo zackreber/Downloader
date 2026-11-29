@@ -1,0 +1,35 @@
+[build-system]
+requires = ["setuptools>=75"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "media-downloader-desktop"
+version = "1.0.1.13"
+description = "Tkinter media downloader with a persistent queue and isolated workers"
+requires-python = ">=3.11"
+dependencies = ["yt-dlp[default]>=2026.3.3", "psutil>=6.1,<8"]
+
+[project.optional-dependencies]
+dev = ["pytest>=8,<10", "ruff>=0.11", "pyinstaller>=6.12,<7", "pillow>=11", "imageio-ffmpeg>=0.6"]
+
+[project.gui-scripts]
+media-downloader = "media_downloader.app:main"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+markers = ["integration: real local HTTP, yt-dlp and FFmpeg", "gui: real Tk widgets and events"]
+
+[tool.ruff]
+target-version = "py311"
+line-length = 100
+extend-include = ["*.spec"]
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "UP", "B"]
+
+[tool.ruff.lint.per-file-ignores]
+# Analysis, PYZ, EXE and SPECPATH are injected by PyInstaller; the build executes the spec.
+"Downloader.spec" = ["F821"]

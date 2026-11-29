@@ -1,0 +1,13 @@
+@code1 Прочитай GEMINI.md, AGENT_STATE.md и REVIEW.md.
+
+Задача — исправить замечания из REVIEW.md, помеченные для меня ([@code1]):
+1. Внеси правки в указанные в REVIEW.md файлы [при необходимости перечисли здесь 1-3 ключевых файла, чтобы агент не читал лишнее].
+2. Отметь исправленные пункты в REVIEW.md ([x]).
+3. Обнови WORKLOG.md (3-5 строк) и AGENT_STATE.md (актуализируй чекбоксы и Next Action Prompt).
+
+Ограничения:
+- Работай только в текущей ветке PR (НЕ коммить и НЕ пушь в main).
+- Если встроенный edit/write_file вернёт "Error checking existing file", НЕ повторяй его — пиши файл через python pathlib.Path.write_text в UTF-8.
+- Не сканируй build/, dist/, .idea/, .aiforopenide/ и бинарные файлы.
+- В конце выполни одной командой: ruff check --fix . && ruff format . && ruff check . && pytest -q.
+- Коммит и git push в ветку PR сделаю сам в терминале после проверки.

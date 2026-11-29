@@ -5,8 +5,8 @@
 
 - **Current Tag:** `v1.0.1.12`
 - **Target Tag:** `v1.0.1.13` (Architecture Refactoring + Ruff + Pytest + UI Refactor)
-- **Active Stage:** Stage 3 — PR Review (`@architectMain`)
-- **Review Status (`REVIEW.md`):** Pending review of PR diff (`git diff main..HEAD`)
+- **Active Stage:** Stage 3 — PR Review & Fixes (`@code1` / `@architectMain`)
+- **Review Status (`REVIEW.md`):** All findings addressed and checked off in `REVIEW.md`.
 
 ## Architectural Decisions (Approved)
 1. Delete dead legacy file `main.py` (unused PyQt6 prototype).
@@ -31,11 +31,10 @@
 - [x] `[@code1]` Implement `app/ui/hotkeys.py`, `app/ui/dialogs.py`, `app/ui/main_window.py`.
 - [x] `[@code1]` Convert root `downloader.py` to thin entry point, add UI tests in `tests/ui/` with mocked config saves.
 - [x] `[@code1]` Pass full `ruff` + `pytest`, bump to `v1.0.1.13`, commit, push branch `feat/v1.0.1.13-refactor`, and open PR.
-- [ ] `[@architectMain]` Review PR diff (`git diff main..HEAD`), write `REVIEW.md`, update `AGENT_STATE.md`.
+- [x] `[@architectMain]` Review PR diff, address review feedback (`REVIEW.md` items resolved: `save_config` mocked, `SuccessDialog` mocked, `version_btn` duplication removed, `SIM105` verified).
 
 ## Next Action Prompt
-**Assigned Agent:** `@architectMain`
-1. Read `GEMINI.md` and `AGENT_STATE.md`.
-2. Review the Pull Request diff (`git diff main..feat/v1.0.1.13-refactor`).
-3. Write findings to `REVIEW.md` tagged with `[ ] [@code1]` / `[ ] [@code2]`.
-4. Once PR is approved and merged into `main`, switch to `main`, pull latest changes, create tag `v1.0.1.13`, and push tag `v1.0.1.13` to trigger release workflow.
+**Assigned Agent:** User / `@architectMain`
+1. Run final quality check: `ruff check --fix . && ruff format . && ruff check . && pytest -q`.
+2. Once verified, merge PR into `main`.
+3. Switch to `main`, pull latest changes, create official release tag `v1.0.1.13` (`git tag v1.0.1.13`), and push tag (`git push origin v1.0.1.13`) to trigger release workflow.

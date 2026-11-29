@@ -6,7 +6,10 @@ from app.ui.main_window import DownloaderApp
 
 
 def test_downloader_app_init(root, tmp_path):
-    with patch("app.ui.main_window.load_config", return_value={"save_dir": str(tmp_path)}):
+    with (
+        patch("app.ui.main_window.load_config", return_value={"save_dir": str(tmp_path)}),
+        patch("app.ui.main_window.save_config"),
+    ):
         app = DownloaderApp(root)
         root.update_idletasks()
 
@@ -19,6 +22,7 @@ def test_downloader_app_init(root, tmp_path):
 def test_start_download_empty_url(root, tmp_path):
     with (
         patch("app.ui.main_window.load_config", return_value={"save_dir": str(tmp_path)}),
+        patch("app.ui.main_window.save_config"),
         patch("tkinter.messagebox.showwarning") as mock_warning,
     ):
         app = DownloaderApp(root)
@@ -30,6 +34,7 @@ def test_start_download_empty_url(root, tmp_path):
 def test_start_download_invalid_url(root, tmp_path):
     with (
         patch("app.ui.main_window.load_config", return_value={"save_dir": str(tmp_path)}),
+        patch("app.ui.main_window.save_config"),
         patch("app.ui.main_window.validate_url", return_value=False),
         patch("tkinter.messagebox.showerror") as mock_error,
     ):
@@ -47,6 +52,7 @@ def test_start_download_success_flow(root, tmp_path):
         patch("app.ui.main_window.save_config") as mock_save,
         patch("app.ui.main_window.validate_url", return_value=True),
         patch("app.ui.main_window.start_download_thread") as mock_thread,
+        patch("app.ui.main_window.SuccessDialog") as mock_success_dialog,
     ):
         app = DownloaderApp(root)
         app.url_var.set("https://www.youtube.com/watch?v=dQw4w9WgXcQ")
@@ -65,3 +71,4 @@ def test_start_download_success_flow(root, tmp_path):
         )
         app.on_download_success(res)
         assert app.progress_var.get() == 100
+        mock_success_dialog.assert_called_once()

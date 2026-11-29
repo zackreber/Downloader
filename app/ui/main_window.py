@@ -46,6 +46,7 @@ class DownloaderApp:
         )
         title_label.pack(side=tk.LEFT)
 
+        version_btn = None
         try:
             icon_png_path = resource_path("info_icon.png")
             if os.path.exists(icon_png_path):
@@ -61,18 +62,10 @@ class DownloaderApp:
                     command=self.open_what_new,
                     cursor="hand2",
                 )
-            else:
-                version_btn = tk.Button(
-                    title_frame,
-                    text="ℹ",
-                    bg="#3498db",
-                    fg="white",
-                    font=("Segoe UI", 10, "bold"),
-                    relief=tk.FLAT,
-                    command=self.open_what_new,
-                    padx=10,
-                )
         except Exception:
+            pass
+
+        if version_btn is None:
             version_btn = tk.Button(
                 title_frame,
                 text="ℹ",

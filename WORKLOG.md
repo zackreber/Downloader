@@ -11,3 +11,4 @@
 - Updated root `downloader.py` as thin entry point with AppUserModelID.
 - Added headless UI tests in `tests/ui/` (`test_hotkeys.py`, `test_dialogs.py`, `test_main_window.py`) and mocked config saves.
 - Bumped version to `v1.0.1.13`, passed ruff and pytest quality gate.
+- Addressed PR review feedback: mocked `save_config` across all UI tests, mocked `SuccessDialog`, removed duplication in `version_btn` creation, verified SIM105 compliance.

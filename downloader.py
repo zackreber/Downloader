@@ -14,7 +14,7 @@ try:
 except Exception:
     pass
 
-APP_VERSION = "1.0.1.6"
+APP_VERSION = "1.0.1.8"
 CONFIG_FILE = os.path.join(os.path.expanduser("~"), ".media_downloader_config.json")
 
 def resource_path(relative_path):
@@ -157,7 +157,6 @@ class WhatNewDialog(tk.Toplevel):
         frame = ttk.Frame(self, padding=15)
         frame.pack(fill=tk.BOTH, expand=True)
 
-        # Top frame for version selection dropdown
         top_frame = ttk.Frame(frame)
         top_frame.pack(fill=tk.X, pady=(0, 10))
 
@@ -175,7 +174,6 @@ class WhatNewDialog(tk.Toplevel):
         self.version_combo.pack(side=tk.LEFT)
         self.version_combo.bind("<<ComboboxSelected>>", self.on_version_selected)
 
-        # Text area with scrollbar
         text_frame = ttk.Frame(frame)
         text_frame.pack(fill=tk.BOTH, expand=True, pady=(0, 15))
 
@@ -188,7 +186,6 @@ class WhatNewDialog(tk.Toplevel):
 
         self.update_text_for_version(self.version_list[0])
 
-        # Close button fully visible at bottom
         close_btn = tk.Button(
             frame, 
             text="Закрыть", 
@@ -286,9 +283,9 @@ class SuccessDialog(tk.Toplevel):
 class DownloaderApp:
     def __init__(self, root):
         self.root = root
-        self.root.title(f"YouTube, Instagram & Threads Downloader v{APP_VERSION}")
-        self.root.geometry("700x670")
-        self.root.minsize(650, 620)
+        self.root.title(f"Multi-Platform Downloader v{APP_VERSION}")
+        self.root.geometry("700x750")
+        self.root.minsize(650, 700)
 
         try:
             icon_path = resource_path("taskbar_icon.ico")
@@ -311,7 +308,7 @@ class DownloaderApp:
         title_frame = ttk.Frame(main_frame)
         title_frame.pack(anchor=tk.W, pady=(0, 15), fill=tk.X)
 
-        title_label = ttk.Label(title_frame, text="📥 Загрузчик (YT, IG, Threads)", font=('Segoe UI', 14, 'bold'))
+        title_label = ttk.Label(title_frame, text="📥 Загрузчик медиа (YouTube, Instagram, Threads, Twitter)", font=('Segoe UI', 13, 'bold'))
         title_label.pack(side=tk.LEFT)
 
         try:
@@ -350,27 +347,57 @@ class DownloaderApp:
             )
         version_btn.pack(side=tk.RIGHT)
 
-        # 1. URL Input with Paste Button
-        lbl_url = ttk.Label(main_frame, text="Ссылка на видео / фото (YouTube, Instagram, Threads):", font=('Segoe UI', 10, 'bold'))
-        lbl_url.pack(anchor=tk.W, pady=(0, 5))
+        # 1. YouTube & Instagram URL Input
+        lbl_yt_ig = ttk.Label(main_frame, text="🔗 YouTube & Instagram (ссылка):", font=('Segoe UI', 9, 'bold'))
+        lbl_yt_ig.pack(anchor=tk.W, pady=(0, 3))
 
-        url_input_frame = ttk.Frame(main_frame)
-        url_input_frame.pack(fill=tk.X, pady=(0, 15))
+        yt_ig_frame = ttk.Frame(main_frame)
+        yt_ig_frame.pack(fill=tk.X, pady=(0, 10))
 
-        self.url_var = tk.StringVar()
-        self.url_entry = tk.Entry(url_input_frame, textvariable=self.url_var, font=('Segoe UI', 10), bd=1, relief=tk.SOLID)
-        self.url_entry.pack(side=tk.LEFT, fill=tk.X, expand=True, padx=(0, 10), ipady=4)
-        bind_entry_shortcuts(self.url_entry)
+        self.url_yt_ig_var = tk.StringVar()
+        self.url_yt_ig_entry = tk.Entry(yt_ig_frame, textvariable=self.url_yt_ig_var, font=('Segoe UI', 10), bd=1, relief=tk.SOLID)
+        self.url_yt_ig_entry.pack(side=tk.LEFT, fill=tk.X, expand=True, padx=(0, 10), ipady=3)
+        bind_entry_shortcuts(self.url_yt_ig_entry)
 
-        btn_paste = ttk.Button(url_input_frame, text="📋 Вставить", command=self.paste_from_clipboard)
-        btn_paste.pack(side=tk.RIGHT)
+        btn_paste_yt_ig = ttk.Button(yt_ig_frame, text="📋 Вставить", command=lambda: self.paste_from_clipboard(self.url_yt_ig_var))
+        btn_paste_yt_ig.pack(side=tk.RIGHT)
 
-        # 2. Save Directory Selection
-        lbl_dir = ttk.Label(main_frame, text="Папка сохранения:", font=('Segoe UI', 10, 'bold'))
-        lbl_dir.pack(anchor=tk.W, pady=(0, 5))
+        # 2. Threads URL Input
+        lbl_threads = ttk.Label(main_frame, text="🔗 Threads (ссылка):", font=('Segoe UI', 9, 'bold'))
+        lbl_threads.pack(anchor=tk.W, pady=(0, 3))
+
+        threads_frame = ttk.Frame(main_frame)
+        threads_frame.pack(fill=tk.X, pady=(0, 10))
+
+        self.url_threads_var = tk.StringVar()
+        self.url_threads_entry = tk.Entry(threads_frame, textvariable=self.url_threads_var, font=('Segoe UI', 10), bd=1, relief=tk.SOLID)
+        self.url_threads_entry.pack(side=tk.LEFT, fill=tk.X, expand=True, padx=(0, 10), ipady=3)
+        bind_entry_shortcuts(self.url_threads_entry)
+
+        btn_paste_threads = ttk.Button(threads_frame, text="📋 Вставить", command=lambda: self.paste_from_clipboard(self.url_threads_var))
+        btn_paste_threads.pack(side=tk.RIGHT)
+
+        # 3. Twitter (X) URL Input
+        lbl_twitter = ttk.Label(main_frame, text="🔗 Twitter / X (ссылка):", font=('Segoe UI', 9, 'bold'))
+        lbl_twitter.pack(anchor=tk.W, pady=(0, 3))
+
+        twitter_frame = ttk.Frame(main_frame)
+        twitter_frame.pack(fill=tk.X, pady=(0, 10))
+
+        self.url_twitter_var = tk.StringVar()
+        self.url_twitter_entry = tk.Entry(twitter_frame, textvariable=self.url_twitter_var, font=('Segoe UI', 10), bd=1, relief=tk.SOLID)
+        self.url_twitter_entry.pack(side=tk.LEFT, fill=tk.X, expand=True, padx=(0, 10), ipady=3)
+        bind_entry_shortcuts(self.url_twitter_entry)
+
+        btn_paste_twitter = ttk.Button(twitter_frame, text="📋 Вставить", command=lambda: self.paste_from_clipboard(self.url_twitter_var))
+        btn_paste_twitter.pack(side=tk.RIGHT)
+
+        # 4. Save Directory Selection
+        lbl_dir = ttk.Label(main_frame, text="📁 Папка сохранения:", font=('Segoe UI', 9, 'bold'))
+        lbl_dir.pack(anchor=tk.W, pady=(0, 3))
 
         dir_frame = ttk.Frame(main_frame)
-        dir_frame.pack(fill=tk.X, pady=(0, 15))
+        dir_frame.pack(fill=tk.X, pady=(0, 10))
 
         default_dir = self.config.get("save_dir", os.path.expanduser("~/Downloads"))
         if not os.path.exists(default_dir):
@@ -378,21 +405,21 @@ class DownloaderApp:
 
         self.dir_var = tk.StringVar(value=default_dir)
         self.dir_entry = tk.Entry(dir_frame, textvariable=self.dir_var, font=('Segoe UI', 10), bd=1, relief=tk.SOLID)
-        self.dir_entry.pack(side=tk.LEFT, fill=tk.X, expand=True, padx=(0, 10), ipady=4)
+        self.dir_entry.pack(side=tk.LEFT, fill=tk.X, expand=True, padx=(0, 10), ipady=3)
         bind_entry_shortcuts(self.dir_entry)
 
         btn_browse = ttk.Button(dir_frame, text="📁 Обзор...", command=self.select_directory)
         btn_browse.pack(side=tk.RIGHT)
 
-        # 3. Processing Modes & 4. Download Options (Grid)
+        # 5. Processing Modes & Download Options (Grid)
         options_frame = ttk.Frame(main_frame)
-        options_frame.pack(fill=tk.X, pady=(0, 15))
+        options_frame.pack(fill=tk.X, pady=(0, 10))
 
         # Mode
         mode_frame = ttk.Frame(options_frame)
         mode_frame.pack(side=tk.LEFT, fill=tk.X, expand=True, padx=(0, 10))
-        lbl_mode = ttk.Label(mode_frame, text="Режим обработки:", font=('Segoe UI', 10, 'bold'))
-        lbl_mode.pack(anchor=tk.W, pady=(0, 5))
+        lbl_mode = ttk.Label(mode_frame, text="Режим обработки:", font=('Segoe UI', 9, 'bold'))
+        lbl_mode.pack(anchor=tk.W, pady=(0, 3))
         self.mode_var = tk.StringVar(value="Стандартный")
         self.mode_combo = ttk.Combobox(mode_frame, textvariable=self.mode_var, state="readonly", font=('Segoe UI', 10))
         self.mode_combo['values'] = ("Стандартный", "Плейлист / Пакетный", "Только информация")
@@ -401,8 +428,8 @@ class DownloaderApp:
         # Download Option
         option_frame = ttk.Frame(options_frame)
         option_frame.pack(side=tk.RIGHT, fill=tk.X, expand=True, padx=(10, 0))
-        lbl_option = ttk.Label(option_frame, text="Вариант скачивания:", font=('Segoe UI', 10, 'bold'))
-        lbl_option.pack(anchor=tk.W, pady=(0, 5))
+        lbl_option = ttk.Label(option_frame, text="Вариант скачивания:", font=('Segoe UI', 9, 'bold'))
+        lbl_option.pack(anchor=tk.W, pady=(0, 3))
         self.option_var = tk.StringVar(value="Лучшее качество (Видео+Аудио)")
         self.option_combo = ttk.Combobox(option_frame, textvariable=self.option_var, state="readonly", font=('Segoe UI', 10))
         self.option_combo['values'] = (
@@ -416,15 +443,15 @@ class DownloaderApp:
         self.option_combo.pack(fill=tk.X)
 
         # 6. Custom Filename (Optional)
-        lbl_filename = ttk.Label(main_frame, text="Имя файла (опционально, без расширения):", font=('Segoe UI', 10, 'bold'))
-        lbl_filename.pack(anchor=tk.W, pady=(0, 5))
+        lbl_filename = ttk.Label(main_frame, text="Имя файла (опционально, без расширения):", font=('Segoe UI', 9, 'bold'))
+        lbl_filename.pack(anchor=tk.W, pady=(0, 3))
 
         self.filename_var = tk.StringVar()
         self.filename_entry = tk.Entry(main_frame, textvariable=self.filename_var, font=('Segoe UI', 10), bd=1, relief=tk.SOLID)
-        self.filename_entry.pack(fill=tk.X, pady=(0, 15), ipady=4)
+        self.filename_entry.pack(fill=tk.X, pady=(0, 10), ipady=3)
         bind_entry_shortcuts(self.filename_entry)
 
-        # 5. Download Button
+        # 7. Download Button
         self.download_btn = tk.Button(
             main_frame, 
             text="⬇ СКАЧАТЬ", 
@@ -434,16 +461,16 @@ class DownloaderApp:
             relief=tk.FLAT,
             command=self.start_download
         )
-        self.download_btn.pack(fill=tk.X, pady=(0, 15), ipady=8)
+        self.download_btn.pack(fill=tk.X, pady=(0, 10), ipady=6)
 
         # Progress Bar & Status
         self.progress_var = tk.DoubleVar(value=0)
         self.progress_bar = ttk.Progressbar(main_frame, variable=self.progress_var, maximum=100)
-        self.progress_bar.pack(fill=tk.X, pady=(0, 10))
+        self.progress_bar.pack(fill=tk.X, pady=(0, 5))
 
         # Log Output Area
-        lbl_log = ttk.Label(main_frame, text="Лог выполнения:", font=('Segoe UI', 10, 'bold'))
-        lbl_log.pack(anchor=tk.W, pady=(0, 5))
+        lbl_log = ttk.Label(main_frame, text="Лог выполнения:", font=('Segoe UI', 9, 'bold'))
+        lbl_log.pack(anchor=tk.W, pady=(0, 3))
 
         log_frame = ttk.Frame(main_frame)
         log_frame.pack(fill=tk.BOTH, expand=True)
@@ -458,11 +485,11 @@ class DownloaderApp:
     def open_what_new(self):
         WhatNewDialog(self.root)
 
-    def paste_from_clipboard(self):
+    def paste_from_clipboard(self, var):
         try:
             clipboard_content = self.root.clipboard_get()
             if isinstance(clipboard_content, str) and clipboard_content.strip():
-                self.url_var.set(clipboard_content.strip())
+                var.set(clipboard_content.strip())
                 self.log("📋 Ссылка успешно вставлена из буфера обмена.")
         except Exception:
             messagebox.showinfo("Буфер обмена", "В буфере обмена нет текстовых данных.")
@@ -479,14 +506,21 @@ class DownloaderApp:
         self.log_text.see(tk.END)
 
     def start_download(self):
-        url = self.url_var.get().strip()
+        url = ""
+        if self.url_yt_ig_var.get().strip():
+            url = self.url_yt_ig_var.get().strip()
+        elif self.url_threads_var.get().strip():
+            url = self.url_threads_var.get().strip()
+        elif self.url_twitter_var.get().strip():
+            url = self.url_twitter_var.get().strip()
+
         save_path = self.dir_var.get().strip()
         mode = self.mode_var.get()
         option = self.option_var.get()
         custom_filename = self.filename_var.get().strip() or None
 
         if not url:
-            messagebox.showwarning("Внимание", "Пожалуйста, введите ссылку на видео или фото!")
+            messagebox.showwarning("Внимание", "Пожалуйста, введите ссылку хотя бы в одно из полей ввода (YouTube/Instagram, Threads или Twitter/X)!")
             return
 
         if not save_path or not os.path.exists(save_path):

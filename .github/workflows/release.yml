@@ -35,7 +35,7 @@ jobs:
 
     - name: Build with PyInstaller
       run: |
-        pyinstaller --onefile --windowed --icon=app_icon.ico --add-binary "ffmpeg.exe;." --add-data "taskbar_icon.ico;." --add-data "CHANGELOG.md;." downloader.py
+        pyinstaller --onefile --windowed --icon=app_icon.ico --add-binary "ffmpeg.exe;." --add-data "taskbar_icon.ico;." --add-data "info_icon.ico;." --add-data "info_icon.png;." --add-data "CHANGELOG.md;." downloader.py
 
     - name: Extract Release Notes from CHANGELOG.md
       shell: python

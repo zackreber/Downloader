@@ -14,7 +14,7 @@ try:
 except Exception:
     pass
 
-APP_VERSION = "1.0.1.3"
+APP_VERSION = "1.0.1.4"
 CONFIG_FILE = os.path.join(os.path.expanduser("~"), ".media_downloader_config.json")
 
 def resource_path(relative_path):
@@ -86,7 +86,7 @@ class WhatNewDialog(tk.Toplevel):
         self.resizable(False, False)
         
         try:
-            icon_path = resource_path("taskbar_icon.ico")
+            icon_path = resource_path("info_icon.ico")
             if os.path.exists(icon_path):
                 self.iconbitmap(icon_path)
         except Exception:
@@ -261,23 +261,47 @@ class DownloaderApp:
         main_frame = ttk.Frame(self.root, padding=15)
         main_frame.pack(fill=tk.BOTH, expand=True)
 
-        # Title with version badge (only 'i')
+        # Title with info icon image button
         title_frame = ttk.Frame(main_frame)
         title_frame.pack(anchor=tk.W, pady=(0, 15), fill=tk.X)
 
         title_label = ttk.Label(title_frame, text="📥 Загрузчик видео и фото", font=('Segoe UI', 14, 'bold'))
         title_label.pack(side=tk.LEFT)
 
-        version_btn = tk.Button(
-            title_frame, 
-            text="ℹ", 
-            bg="#3498db", 
-            fg="white", 
-            font=('Segoe UI', 10, 'bold'),
-            relief=tk.FLAT,
-            command=self.open_what_new,
-            padx=10, pady=2
-        )
+        try:
+            icon_png_path = resource_path("info_icon.png")
+            if os.path.exists(icon_png_path):
+                raw_img = tk.PhotoImage(file=icon_png_path)
+                w = raw_img.width()
+                h = raw_img.height()
+                factor_w = max(1, w // 18)
+                factor_h = max(1, h // 18)
+                factor = max(factor_w, factor_h)
+                if factor > 1:
+                    self.info_icon_img = raw_img.subsample(factor, factor)
+                else:
+                    self.info_icon_img = raw_img
+                
+                version_btn = tk.Button(
+                    title_frame, 
+                    image=self.info_icon_img,
+                    bg="#ffffff",
+                    activebackground="#f0f2f5",
+                    relief=tk.FLAT,
+                    command=self.open_what_new,
+                    cursor="hand2",
+                    padx=2, pady=2
+                )
+            else:
+                version_btn = tk.Button(
+                    title_frame, text="ℹ", bg="#3498db", fg="white", font=('Segoe UI', 10, 'bold'),
+                    relief=tk.FLAT, command=self.open_what_new, padx=10, pady=2
+                )
+        except Exception:
+            version_btn = tk.Button(
+                title_frame, text="ℹ", bg="#3498db", fg="white", font=('Segoe UI', 10, 'bold'),
+                relief=tk.FLAT, command=self.open_what_new, padx=10, pady=2
+            )
         version_btn.pack(side=tk.RIGHT)
 
         # 1. URL Input with Paste Button

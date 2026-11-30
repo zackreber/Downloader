@@ -4,6 +4,7 @@
 - **Reviewed PR:** #3 (`feat/v1.0.1.13-refactor` -> `main`), merged 2026-11-29
 - **Review documentation branch:** `fix/v1.0.1.13-review-docs`
 - **Review status:** `CHANGES_REQUESTED`; findings are recorded in `REVIEW.md` and remain open.
+- **Local quality gate:** User supplied screenshot confirms Ruff passed, formatter left 25 files unchanged, and pytest reported 35 passed in 1.57s.
 - **Scope restriction:** Review agent did not edit `app/`, `tests/`, or `downloader.py`.
 
 ## Architectural decisions / module contracts
@@ -20,6 +21,7 @@
 - [x] [`@architectMain`] Performed static review of architecture, URL validation, downloader options, UI callbacks, configuration, tests, package version, and release workflow.
 - [x] [`@architectMain`] Recorded findings and strengths in `REVIEW.md` with owners and file/function references.
 - [x] [`@architectMain`] Appended this review session to `WORKLOG.md`.
+- [x] [`@architectMain`] Recorded user-provided local Ruff/pytest success in `REVIEW.md` and `WORKLOG.md`.
 - [ ] [`@code2`] Fix TLS verification, package-version mismatch, and configuration persistence error handling.
 - [ ] [`@code1`] Validate save paths as directories and make UI tests portable/headless-safe.
 - [ ] [`@architectMain`] Add/verify an automated PR quality-gate workflow; run `ruff` and `pytest` on the fix branch.
@@ -32,4 +34,4 @@
 2. `@code1`: validate directories (not merely existence) in `app/ui/main_window.py:DownloaderApp.start_download()` and `app/core/engine.py:MediaDownloadEngine.download()`; fix `tests/ui/conftest.py` and `tests/ui/test_dialogs.py` for headless/non-Windows CI.
 3. `@architectMain`: add a PR workflow that runs Ruff and pytest, correct the GitHub Actions tag glob in `.github/workflows/release.yml` to match intended three-component release tags, and verify CI on the same fix PR.
 4. Do not edit `downloader.py` unless a separately reviewed finding requires it. Do not scan `build/`, `dist/`, `.idea/`, `.aiforopenide/`, or binary assets.
-5. Run `ruff check --fix . && ruff format . && ruff check . && pytest -q`; record actual results. Keep fixes on a dedicated branch and do not push directly to `main` or create tags before merge.
+5. The current checkout has passed the user-reported local gate. After code changes, rerun `ruff check --fix . && ruff format . && ruff check . && pytest -q` and record actual results. Keep fixes on a dedicated branch and do not push directly to `main` or create tags before merge.

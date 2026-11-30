@@ -28,6 +28,7 @@ jobs:
 
     - name: Run Quality Gates
       run: |
+        pip install ruff pytest
         ruff check .
         pytest -q
 

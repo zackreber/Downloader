@@ -192,10 +192,8 @@ class SuccessDialog(tk.Toplevel):
     def focus_file(self):
         try:
             if self.downloaded_file and os.path.isfile(self.downloaded_file):
-                subprocess.run(
-                    ["explorer.exe", "/select,", os.path.normpath(os.path.abspath(self.downloaded_file))],
-                    check=False,
-                )
+                selected_path = os.path.normpath(os.path.abspath(self.downloaded_file))
+                subprocess.run(["explorer.exe", "/select,", selected_path], check=False)
             elif os.path.isdir(self.folder_path):
                 os.startfile(self.folder_path)
         except Exception:

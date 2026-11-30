@@ -9,6 +9,8 @@ def test_downloader_app_init(root, tmp_path):
     with (
         patch("app.ui.main_window.load_config", return_value={"save_dir": str(tmp_path)}),
         patch("app.ui.main_window.save_config"),
+        patch.object(root, "winfo_screenwidth", return_value=1920),
+        patch.object(root, "winfo_screenheight", return_value=1080),
     ):
         app = DownloaderApp(root)
         root.update_idletasks()
@@ -17,6 +19,8 @@ def test_downloader_app_init(root, tmp_path):
         assert hasattr(app, "url_entry")
         assert hasattr(app, "service_combo")
         assert hasattr(app, "download_btn")
+        geometry = root.geometry()
+        assert geometry.startswith("700x650+610+215")
 
 
 def test_start_download_empty_url(root, tmp_path):
@@ -72,3 +76,18 @@ def test_start_download_success_flow(root, tmp_path):
         app.on_download_success(res)
         assert app.progress_var.get() == 100
         mock_success_dialog.assert_called_once()
+
+
+def test_start_download_rejects_file_path(root, tmp_path):
+    save_file = tmp_path / "not-a-directory"
+    save_file.write_text("x", encoding="utf-8")
+    with (
+        patch("app.ui.main_window.load_config", return_value={"save_dir": str(tmp_path)}),
+        patch("app.ui.main_window.save_config"),
+        patch("tkinter.messagebox.showwarning") as mock_warning,
+    ):
+        app = DownloaderApp(root)
+        app.url_var.set("https://youtube.com/watch?v=123")
+        app.dir_var.set(str(save_file))
+        app.start_download()
+        mock_warning.assert_called_once()

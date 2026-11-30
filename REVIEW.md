@@ -5,7 +5,7 @@
 - Reviewed the `v1.0.1.13` tag snapshot and the merged change set from PR #3 (`feat/v1.0.1.13-refactor` -> `main`).
 - A direct comparison of `v1.0.1.12...v1.0.1.13` reports divergent histories (4 commits ahead / 7 behind). Therefore, the PR #3 change set and tagged snapshot were used rather than treating the two tag refs as a linear history.
 - The four-component tag is an intermediate tag under the project release policy; absence of a binary release for this tag is expected. The official three-component release trigger itself has a separate glob-pattern defect noted below.
-- Review was static through the GitHub repository contents and PR metadata. `ruff` and `pytest` were not executed in this review environment.
+- Review was static through the GitHub repository contents and PR metadata. The user subsequently supplied local quality-gate output; details are recorded below.
 
 ## Findings
 
@@ -25,6 +25,16 @@
 - URL validation is centralized in `app/core/patterns.py`; downloads default to `noplaylist`, and the engine configures finite socket timeout/retry values.
 - `APP_VERSION` and the changelog heading are aligned at `1.0.1.13`; the outstanding version mismatch is in package metadata.
 
+## Quality-gate verification
+
+The user supplied a screenshot of a local run from `A:\a\development\Downloader` on 2026-11-30:
+
+- `ruff check --fix .` — **All checks passed!**
+- `ruff format .` — **25 files left unchanged**
+- `pytest -q` — **35 passed in 1.57s**
+
+This is user-provided local verification evidence, not a GitHub Actions run. It confirms the current checkout passed the displayed commands; it does not resolve the open code-review findings above.
+
 ## Decision
 
-**CHANGES_REQUESTED** — resolve the security, version metadata, path validation, persistence error handling, release trigger, and test/CI findings before treating the refactor as release-ready. No application source or test files were modified as part of this review.
+**CHANGES_REQUESTED** — the local Ruff and pytest checks pass, but resolve the security, version metadata, path validation, persistence error handling, release trigger, and test/CI findings before treating the refactor as release-ready. No application source or test files were modified as part of this review.

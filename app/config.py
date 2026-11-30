@@ -31,12 +31,14 @@ def load_config(config_path: Path = CONFIG_FILE) -> dict[str, Any]:
     return {}
 
 
-def save_config(data: dict[str, Any], config_path: Path = CONFIG_FILE) -> None:
+def save_config(data: dict[str, Any], config_path: Path = CONFIG_FILE) -> bool:
     try:
         with open(config_path, "w", encoding="utf-8") as f:
             json.dump(data, f, ensure_ascii=False, indent=4)
-    except Exception:
-        pass
+        return True
+    except (OSError, Exception) as e:
+        print(f"Ошибка сохранения конфигурации: {e}")
+        return False
 
 
 def get_ffmpeg_dir() -> str:

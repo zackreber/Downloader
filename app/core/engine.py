@@ -46,7 +46,6 @@ class MediaDownloadEngine:
             "outtmpl": os.path.join(save_path, "%(title)s.%(ext)s"),
             "quiet": True,
             "no_warnings": True,
-            "nocheckcertificate": True,
             "noplaylist": True,
             "socket_timeout": 30,
             "retries": 10,
@@ -116,6 +115,18 @@ class MediaDownloadEngine:
             return DownloadResult(
                 success=False,
                 message=f"Путь сохранения не существует: {save_path}",
+                save_path=save_path,
+            )
+        if not os.path.isdir(save_path):
+            return DownloadResult(
+                success=False,
+                message=f"Путь сохранения не является директорией: {save_path}",
+                save_path=save_path,
+            )
+        if not os.access(save_path, os.W_OK):
+            return DownloadResult(
+                success=False,
+                message=f"Путь сохранения недоступен для записи: {save_path}",
                 save_path=save_path,
             )
 

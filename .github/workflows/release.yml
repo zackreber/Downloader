@@ -3,7 +3,7 @@
 on:
   push:
     tags:
-      - 'v[0-9]+.[0-9]+.[0-9]+'
+      - 'v*.*.*'
 
 jobs:
   build-and-release:
@@ -25,6 +25,11 @@ jobs:
         python -m pip install --upgrade pip
         pip install -r requirements.txt
         pip install imageio-ffmpeg
+
+    - name: Run Quality Gates
+      run: |
+        ruff check .
+        pytest -q
 
     - name: Extract FFmpeg
       shell: python

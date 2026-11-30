@@ -16,3 +16,8 @@
 - Reviewed tag `v1.0.1.13`, PR #3 changes, architecture, tests, version metadata, and release workflow; recorded `CHANGES_REQUESTED` findings in `REVIEW.md`.
 - Updated `AGENT_STATE.md` with remaining owners and a concrete fix/verification handoff.
 - Static review only: Ruff/pytest were not executed; no application or test files were changed.
+
+## 2026-11-30 - @architectMain
+- Added user-supplied local quality-gate evidence to `REVIEW.md`: Ruff passed, formatter left 25 files unchanged, and pytest reported 35 passed.
+- Kept the review decision at `CHANGES_REQUESTED`; the successful checks do not resolve the outstanding findings.
+- Updated `AGENT_STATE.md`; no application or test files were changed.

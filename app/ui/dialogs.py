@@ -141,7 +141,7 @@ class SuccessDialog(tk.Toplevel):
         btn_frame = ttk.Frame(frame)
         btn_frame.pack(fill=tk.X)
 
-        if self.downloaded_file and os.path.exists(self.downloaded_file):
+        if self.downloaded_file and os.path.isfile(self.downloaded_file):
             focus_btn = tk.Button(
                 btn_frame,
                 text="🎯 Показать файл",
@@ -183,7 +183,7 @@ class SuccessDialog(tk.Toplevel):
 
     def open_folder(self):
         try:
-            if os.path.exists(self.folder_path):
+            if os.path.isdir(self.folder_path):
                 os.startfile(self.folder_path)
         except Exception:
             pass
@@ -191,9 +191,12 @@ class SuccessDialog(tk.Toplevel):
 
     def focus_file(self):
         try:
-            if self.downloaded_file and os.path.exists(self.downloaded_file):
-                subprocess.run(["explorer", "/select", os.path.normpath(self.downloaded_file)])
-            elif os.path.exists(self.folder_path):
+            if self.downloaded_file and os.path.isfile(self.downloaded_file):
+                subprocess.run(
+                    ["explorer.exe", "/select,", os.path.normpath(os.path.abspath(self.downloaded_file))],
+                    check=False,
+                )
+            elif os.path.isdir(self.folder_path):
                 os.startfile(self.folder_path)
         except Exception:
             pass

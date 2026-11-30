@@ -1,3 +1,4 @@
+import contextlib
 import tkinter as tk
 
 import pytest
@@ -5,7 +6,12 @@ import pytest
 
 @pytest.fixture(scope="session")
 def root():
-    app = tk.Tk()
-    app.withdraw()
+    try:
+        app = tk.Tk()
+        app.withdraw()
+    except Exception as e:
+        pytest.skip(f"Tkinter display not available: {e}")
+        return
     yield app
-    app.destroy()
+    with contextlib.suppress(Exception):
+        app.destroy()

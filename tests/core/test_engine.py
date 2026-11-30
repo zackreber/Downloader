@@ -111,3 +111,32 @@ def test_download_invalid_path():
         service="YouTube / Instagram",
     )
     assert res.success is False
+
+
+def test_download_save_path_is_file(tmp_path):
+    engine = MediaDownloadEngine()
+    file_path = tmp_path / "some_file.txt"
+    file_path.write_text("hello")
+    res = engine.download(
+        url="https://youtube.com/watch?v=123",
+        save_path=str(file_path),
+        option="Лучшее качество (Видео+Аудио)",
+        service="YouTube / Instagram",
+    )
+    assert res.success is False
+    assert "не является директорией" in res.message
+
+
+def test_download_save_path_unwritable(tmp_path):
+    engine = MediaDownloadEngine()
+    sub_path = tmp_path / "unwritable"
+    sub_path.mkdir()
+    with patch("os.access", return_value=False):
+        res = engine.download(
+            url="https://youtube.com/watch?v=123",
+            save_path=str(sub_path),
+            option="Лучшее качество (Видео+Аудио)",
+            service="YouTube / Instagram",
+        )
+    assert res.success is False
+    assert "недоступен для записи" in res.message

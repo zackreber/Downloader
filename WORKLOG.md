@@ -28,3 +28,10 @@
 - Added the maintained Threads extractor plugin, updated yt-dlp, hardened final filepath resolution, added Twitter/X 403 guidance, centered the main window, and validated save directories.
 - Added regression tests, packaged the plugin in PyInstaller, and updated `AGENT_STATE.md` with outstanding live-validation tasks.
 - Local Ruff/pytest and frozen EXE build were not run in this environment; PR CI is the next verification step.
+
+
+## 2026-11-30 - @architectMain
+- Diagnosed reported Threads, Twitter/X, final-file reveal, and startup-positioning failures from the current source and supplied logs.
+- Added the upstream Threads extractor plugin dependency, updated yt-dlp, removed stale browser headers, corrected final-output path selection, centered the main window, and validated the save directory.
+- Added regression tests, bundled the plugin in PyInstaller, and introduced a Windows Ruff/pytest PR workflow.
+- Static edits committed to `fix/v1.0.1.14-platform-download-ui`; local tests and frozen EXE build remain unexecuted pending CI/Windows verification.

@@ -28,6 +28,8 @@
 - [ ] [`@architectMain`] Verify CI results and inspect the standalone EXE build before merge.
 - [ ] [`@code1`] Live-test public Threads share links, YouTube final-file reveal, and centered startup on Windows.
 - [ ] [`@code2`] Live-test X public posts; if X still returns 403, implement an explicit opt-in browser-cookie setting only after user-facing consent and tests.
+- [ ] [`@code2`] Address the remaining prior review item: report configuration write failures from `app/config.py:save_config()`.
+- [ ] [`@code1`] Make `tests/ui/test_dialogs.py` and `tests/ui/conftest.py` portable to non-Windows/headless runners if Linux CI is added.
 
 ## Next Action Prompt
 

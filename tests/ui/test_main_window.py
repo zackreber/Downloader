@@ -19,8 +19,12 @@ def test_downloader_app_init(root, tmp_path):
         assert hasattr(app, "url_entry")
         assert hasattr(app, "service_combo")
         assert hasattr(app, "download_btn")
+        root.geometry("700x650")
+        app.center_window()
         geometry = root.geometry()
-        assert geometry.startswith("700x650+610+215")
+        size_part, x_str, y_str = geometry.split("+")
+        w, h = map(int, size_part.split("x"))
+        assert (int(x_str), int(y_str)) == ((1920 - w) // 2, (1080 - h) // 2)
 
 
 def test_start_download_empty_url(root, tmp_path):

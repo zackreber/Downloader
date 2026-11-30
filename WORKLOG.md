@@ -3,12 +3,21 @@
 ## 2026-11-29 - @code2
 - Deleted obsolete prototype `main.py`, created `pyproject.toml` with `ruff` and `pytest` settings.
 - Implemented core backend modules: `app/__init__.py`, `app/config.py`, `app/core/patterns.py`, `app/core/engine.py`, `app/core/workers.py`.
-- Added robust unit tests in `tests/core/` (`test_patterns.py`, `test_config.py`, `test_engine.py`, `test_workers.py`) covering URL validation, config, engine, and workers.
-- Verified all 25 core unit tests pass successfully (`pytest tests/core -q`).
+- Added unit tests in `tests/core/` for URL validation, config, engine, and workers.
+- Verified 25 core tests passed (`pytest tests/core -q`) as recorded by the implementation agent.
 
 ## 2026-11-30 - @code1
-- Implemented UI modules: `app/ui/hotkeys.py`, `app/ui/dialogs.py`, `app/ui/main_window.py`.
-- Updated root `downloader.py` as thin entry point with AppUserModelID.
-- Added headless UI tests in `tests/ui/` (`test_hotkeys.py`, `test_dialogs.py`, `test_main_window.py`) and mocked config saves.
-- Bumped version to `v1.0.1.13`, passed ruff and pytest quality gate.
-- Addressed PR review feedback: mocked `save_config` across all UI tests, mocked `SuccessDialog`, removed duplication in `version_btn` creation, verified SIM105 compliance.
+- Implemented UI modules: `app/ui/hotkeys.py`, `app/ui/dialogs.py`, `app/ui/main_window.py`; retained a thin `downloader.py` entry point.
+- Added UI tests in `tests/ui/` and mocked config writes in main-window tests.
+- Recorded the implementation agent's report that Ruff and pytest passed; this review session did not rerun them.
+- Addressed earlier PR review feedback: mocked `save_config`, mocked `SuccessDialog`, simplified `version_btn`, and applied SIM105.
+
+## 2026-11-30 - @architectMain
+- Reviewed tag `v1.0.1.13`, PR #3 changes, architecture, tests, version metadata, and release workflow; recorded `CHANGES_REQUESTED` findings in `REVIEW.md`.
+- Updated `AGENT_STATE.md` with remaining owners and a concrete fix/verification handoff.
+- Static review only: Ruff/pytest were not executed; no application or test files were changed.
+
+## 2026-11-30 - @architectMain
+- Added user-supplied local quality-gate evidence to `REVIEW.md`: Ruff passed, formatter left 25 files unchanged, and pytest reported 35 passed.
+- Kept the review decision at `CHANGES_REQUESTED`; the successful checks do not resolve the outstanding findings.
+- Updated `AGENT_STATE.md`; no application or test files were changed.

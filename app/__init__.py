@@ -1,3 +1,3 @@
 """Multi-Platform Media Downloader Core Package."""
 
-APP_VERSION = "1.0.1.13"
+APP_VERSION = "1.0.2"

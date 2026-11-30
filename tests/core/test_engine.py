@@ -1,7 +1,6 @@
 import os
 from unittest.mock import MagicMock, patch
 
-import pytest
 
 from app.core.engine import DOWNLOAD_OPTIONS, MediaDownloadEngine
 

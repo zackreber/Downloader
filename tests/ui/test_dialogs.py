@@ -51,7 +51,7 @@ def test_success_dialog_focus_file(root, tmp_path):
         root.update_idletasks()
 
         dialog.focus_file()
-        mock_subprocess.assert_called_once()
-        args = mock_subprocess.call_args[0][0]
-        assert args[0] == "explorer"
-        assert args[1] == "/select"
+        mock_subprocess.assert_called_once_with(
+            ["explorer.exe", "/select,", os.path.normpath(os.path.abspath(file_path))],
+            check=False,
+        )

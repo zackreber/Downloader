@@ -21,3 +21,10 @@
 - Added user-supplied local quality-gate evidence to `REVIEW.md`: Ruff passed, formatter left 25 files unchanged, and pytest reported 35 passed.
 - Kept the review decision at `CHANGES_REQUESTED`; the successful checks do not resolve the outstanding findings.
 - Updated `AGENT_STATE.md`; no application or test files were changed.
+
+
+## 2026-11-30 - @architectMain
+- Diagnosed the four reported symptoms from the current `main` source and error log: no built-in Threads extractor, stale yt-dlp headers/version, intermediate filename selection, and missing main-window placement.
+- Added the maintained Threads extractor plugin, updated yt-dlp, hardened final filepath resolution, added Twitter/X 403 guidance, centered the main window, and validated save directories.
+- Added regression tests, packaged the plugin in PyInstaller, and updated `AGENT_STATE.md` with outstanding live-validation tasks.
+- Local Ruff/pytest and frozen EXE build were not run in this environment; PR CI is the next verification step.

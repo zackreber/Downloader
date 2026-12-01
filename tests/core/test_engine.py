@@ -124,7 +124,7 @@ def test_download_save_path_is_file(tmp_path):
         service="YouTube / Instagram",
     )
     assert res.success is False
-    assert "не является директорией" in res.message
+    assert "папка сохранения" in res.message.lower()
 
 
 def test_download_save_path_unwritable(tmp_path):

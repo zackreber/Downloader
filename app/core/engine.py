@@ -135,12 +135,6 @@ class MediaDownloadEngine:
                 message=f"Папка сохранения не существует или недоступна: {save_path}",
                 save_path=save_path,
             )
-        if not os.path.isdir(save_path):
-            return DownloadResult(
-                success=False,
-                message=f"Путь сохранения не является директорией: {save_path}",
-                save_path=save_path,
-            )
         if not os.access(save_path, os.W_OK):
             return DownloadResult(
                 success=False,

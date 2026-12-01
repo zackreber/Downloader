@@ -17,6 +17,7 @@ class DownloaderApp:
         self.root.title(f"Multi-Platform Downloader v{APP_VERSION}")
         self.root.geometry("700x650")
         self.root.minsize(650, 600)
+        self.center_window()
 
         try:
             ico = resource_path("taskbar_icon.ico")
@@ -31,6 +32,17 @@ class DownloaderApp:
         self.config = load_config()
         self.engine = MediaDownloadEngine()
         self.create_widgets()
+
+    def center_window(self) -> None:
+        """Place the main window at the center of the available screen."""
+        self.root.update_idletasks()
+        width = self.root.winfo_width()
+        height = self.root.winfo_height()
+        screen_width = self.root.winfo_screenwidth()
+        screen_height = self.root.winfo_screenheight()
+        x = max(0, (screen_width - width) // 2)
+        y = max(0, (screen_height - height) // 2)
+        self.root.geometry(f"{width}x{height}+{x}+{y}")
 
     def create_widgets(self) -> None:
         main_frame = ttk.Frame(self.root, padding=15)
@@ -188,8 +200,7 @@ class DownloaderApp:
         if d:
             self.dir_var.set(d)
             self.config["save_dir"] = d
-            if not save_config(self.config):
-                messagebox.showwarning("Предупреждение", "Не удалось сохранить конфигурацию.")
+            save_config(self.config)
 
     def log(self, msg: str) -> None:
         self.log_text.insert(tk.END, msg + "\n")
@@ -210,19 +221,12 @@ class DownloaderApp:
             return
 
         save_path = self.dir_var.get().strip()
-        if not os.path.exists(save_path) or not os.path.isdir(save_path):
-            messagebox.showwarning(
-                "Внимание",
-                "Указанный путь не существует или не является директорией!",
-            )
-            return
-        if not os.access(save_path, os.W_OK):
-            messagebox.showwarning("Внимание", "Указанный путь недоступен для записи!")
+        if not os.path.isdir(save_path):
+            messagebox.showwarning("Внимание", "Выбранный путь не является доступной папкой!")
             return
 
         self.config["save_dir"] = save_path
-        if not save_config(self.config):
-            self.log("⚠️ Не удалось сохранить конфигурацию.")
+        save_config(self.config)
         self.download_btn.config(state=tk.DISABLED, bg="#bdc3c7")
         self.progress_var.set(0)
         self.log(f"--- Начало загрузки ({service}): {url} ---")

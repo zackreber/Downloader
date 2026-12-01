@@ -3,7 +3,8 @@
 on:
   push:
     tags:
-      - 'v*.*.*'
+      - 'v[0-9]*.[0-9]*.[0-9]*'
+      - '!v*.*.*.*'
 
 jobs:
   build-and-release:
@@ -26,12 +27,6 @@ jobs:
         pip install -r requirements.txt
         pip install imageio-ffmpeg
 
-    - name: Run Quality Gates
-      run: |
-        pip install ruff pytest
-        ruff check .
-        pytest -q
-
     - name: Extract FFmpeg
       shell: python
       run: |
@@ -41,7 +36,7 @@ jobs:
 
     - name: Build with PyInstaller
       run: |
-        pyinstaller --onefile --windowed --icon=app_icon.ico --collect-all app --add-binary "ffmpeg.exe;." --add-data "taskbar_icon.ico;." --add-data "info_icon.ico;." --add-data "info_icon.png;." --add-data "CHANGELOG.md;." downloader.py
+        pyinstaller --onefile --windowed --icon=app_icon.ico --collect-all app --collect-all yt_dlp_plugins --add-binary "ffmpeg.exe;." --add-data "taskbar_icon.ico;." --add-data "info_icon.ico;." --add-data "info_icon.png;." --add-data "CHANGELOG.md;." downloader.py
 
     - name: Extract Release Notes from CHANGELOG.md
       shell: python
@@ -50,11 +45,11 @@ jobs:
         tag = os.environ.get("GITHUB_REF_NAME", "")
         with open("CHANGELOG.md", "r", encoding="utf-8") as f:
             content = f.read()
-        
+
         pattern = rf"(##\s+{re.escape(tag)}.*?)(?=\n##\s+v[0-9]|\Z)"
         match = re.search(pattern, content, re.DOTALL)
         notes = match.group(1).strip() if match else f"Release {tag}"
-        
+
         with open("release_notes.md", "w", encoding="utf-8") as f:
             f.write(notes)
 

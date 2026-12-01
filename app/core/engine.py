@@ -49,26 +49,14 @@ class MediaDownloadEngine:
             "noplaylist": True,
             "socket_timeout": 30,
             "retries": 10,
-            "user_agent": (
-                "Mozilla/5.0 (Windows NT 10.0; Win64; x64) "
-                "AppleWebKit/537.36 (KHTML, like Gecko) "
-                "Chrome/120.0.0.0 Safari/537.36"
-            ),
-            "http_headers": {
-                "Accept-Language": "en-US,en;q=0.9",
-                "Referer": "https://www.google.com/",
-            },
         }
 
         ffmpeg_dir = get_ffmpeg_dir()
         if ffmpeg_dir:
             ydl_opts["ffmpeg_location"] = ffmpeg_dir
 
-        hooks = []
         if progress_hook:
-            hooks.append(progress_hook)
-        if hooks:
-            ydl_opts["progress_hooks"] = hooks
+            ydl_opts["progress_hooks"] = [progress_hook]
 
         if postprocessor_hook:
             ydl_opts["postprocessor_hooks"] = [postprocessor_hook]
@@ -102,6 +90,36 @@ class MediaDownloadEngine:
 
         return ydl_opts
 
+    @staticmethod
+    def _final_filepath(info: dict[str, Any] | None, hook_filepath: str | None, ydl) -> str | None:
+        """Prefer yt-dlp's postprocessed filepath over intermediate source files."""
+        candidates: list[str] = []
+        if info:
+            final_path = info.get("filepath")
+            if final_path:
+                candidates.append(os.fspath(final_path))
+
+        if hook_filepath:
+            candidates.append(os.fspath(hook_filepath))
+
+        if info:
+            for requested in info.get("requested_downloads") or []:
+                filepath = requested.get("filepath") if isinstance(requested, dict) else None
+                if filepath:
+                    candidates.append(os.fspath(filepath))
+
+            with contextlib.suppress(Exception):
+                prepared = ydl.prepare_filename(info)
+                if prepared:
+                    candidates.append(os.fspath(prepared))
+
+        # Prefer an existing output, while preserving deterministic fallback for
+        # mocked yt-dlp responses and sites that do not expose the final file.
+        for candidate in candidates:
+            if os.path.isfile(candidate):
+                return os.path.abspath(candidate)
+        return os.path.abspath(candidates[0]) if candidates else None
+
     def download(
         self,
         url: str,
@@ -111,16 +129,10 @@ class MediaDownloadEngine:
         on_progress: Callable[[float], None] | None = None,
         on_log: Callable[[str], None] | None = None,
     ) -> DownloadResult:
-        if not os.path.exists(save_path):
-            return DownloadResult(
-                success=False,
-                message=f"Путь сохранения не существует: {save_path}",
-                save_path=save_path,
-            )
         if not os.path.isdir(save_path):
             return DownloadResult(
                 success=False,
-                message=f"Путь сохранения не является директорией: {save_path}",
+                message=f"Папка сохранения не существует или недоступна: {save_path}",
                 save_path=save_path,
             )
         if not os.access(save_path, os.W_OK):
@@ -157,9 +169,9 @@ class MediaDownloadEngine:
             if d.get("status") == "finished":
                 info_dict = d.get("info_dict")
                 if info_dict:
-                    filepath = info_dict.get("filepath") or info_dict.get("_filename")
+                    filepath = info_dict.get("filepath")
                     if filepath:
-                        last_file = filepath
+                        last_file = os.fspath(filepath)
 
         ydl_opts = self.build_ydl_opts(
             save_path, option, service, progress_hook=p_hook, postprocessor_hook=pp_hook
@@ -171,12 +183,7 @@ class MediaDownloadEngine:
 
             with yt_dlp.YoutubeDL(ydl_opts) as ydl:
                 info = ydl.extract_info(url, download=True)
-                if not last_file and info:
-                    if "requested_downloads" in info and info["requested_downloads"]:
-                        last_file = info["requested_downloads"][0].get("filepath")
-                    else:
-                        with contextlib.suppress(Exception):
-                            last_file = ydl.prepare_filename(info)
+                final_file = self._final_filepath(info, last_file, ydl)
 
             msg = f"Загрузка ({service}) успешно завершена!"
             if on_log:
@@ -185,10 +192,18 @@ class MediaDownloadEngine:
                 success=True,
                 message=msg,
                 save_path=save_path,
-                downloaded_file=last_file,
+                downloaded_file=final_file,
             )
         except Exception as e:
             err_msg = str(e)
+            if service == "Twitter (X)" and re.search(r"HTTP Error 403\b", err_msg, re.IGNORECASE):
+                err_msg = (
+                    "X отклонил запрос к видеопотоку (HTTP 403). Обновление yt-dlp включено "
+                    "в эту версию. Если ошибка сохраняется, X может требовать входа в аккаунт "
+                    "или ограничивать гостевой доступ; приложению пока не передаются cookies "
+                    "браузера. Повторите попытку позже или используйте публичную публикацию.\n\n"
+                    f"Подробности: {err_msg}"
+                )
             if on_log:
                 on_log(f"❌ Ошибка: {err_msg}")
             return DownloadResult(

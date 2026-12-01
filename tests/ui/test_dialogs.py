@@ -31,12 +31,12 @@ def test_success_dialog_open_folder(root, tmp_path):
     with open(file_path, "w") as f:
         f.write("test")
 
-    with patch("app.ui.dialogs.open_folder_path") as mock_open:
+    with patch("os.startfile") as mock_startfile:
         dialog = SuccessDialog(root, "Скачано успешно", d_path, file_path)
         root.update_idletasks()
 
         dialog.open_folder()
-        mock_open.assert_called_once_with(d_path)
+        mock_startfile.assert_called_once_with(d_path)
 
 
 def test_success_dialog_focus_file(root, tmp_path):
@@ -54,7 +54,7 @@ def test_success_dialog_focus_file(root, tmp_path):
         root.update_idletasks()
 
         dialog.focus_file()
-        mock_subprocess.assert_called_once()
-        args = mock_subprocess.call_args[0][0]
-        assert args[0] == "explorer"
-        assert args[1] == "/select"
+        mock_subprocess.assert_called_once_with(
+            ["explorer.exe", "/select,", os.path.normpath(os.path.abspath(file_path))],
+            check=False,
+        )

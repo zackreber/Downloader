@@ -1,24 +1,10 @@
-import contextlib
 import os
-import platform
 import subprocess
 import tkinter as tk
 from tkinter import ttk
 
 from app import APP_VERSION
 from app.config import parse_changelog, resource_path
-
-
-def open_folder_path(path: str) -> None:
-    if not os.path.exists(path):
-        return
-    system = platform.system()
-    if system == "Windows":
-        os.startfile(path)
-    elif system == "Darwin":
-        subprocess.run(["open", path], check=False)
-    else:
-        subprocess.run(["xdg-open", path], check=False)
 
 
 class WhatNewDialog(tk.Toplevel):
@@ -155,7 +141,7 @@ class SuccessDialog(tk.Toplevel):
         btn_frame = ttk.Frame(frame)
         btn_frame.pack(fill=tk.X)
 
-        if self.downloaded_file and os.path.exists(self.downloaded_file):
+        if self.downloaded_file and os.path.isfile(self.downloaded_file):
             focus_btn = tk.Button(
                 btn_frame,
                 text="🎯 Показать файл",
@@ -196,24 +182,20 @@ class SuccessDialog(tk.Toplevel):
         ok_btn.pack(side=tk.RIGHT, expand=True, fill=tk.X, padx=(3, 0))
 
     def open_folder(self):
-        with contextlib.suppress(Exception):
-            open_folder_path(self.folder_path)
+        try:
+            if os.path.isdir(self.folder_path):
+                os.startfile(self.folder_path)
+        except Exception:
+            pass
         self.destroy()
 
     def focus_file(self):
-        with contextlib.suppress(Exception):
-            if self.downloaded_file and os.path.exists(self.downloaded_file):
-                if platform.system() == "Windows":
-                    subprocess.run(
-                        [
-                            "explorer",
-                            "/select",
-                            os.path.normpath(self.downloaded_file),
-                        ],
-                        check=False,
-                    )
-                else:
-                    open_folder_path(self.folder_path)
-            elif os.path.exists(self.folder_path):
-                open_folder_path(self.folder_path)
+        try:
+            if self.downloaded_file and os.path.isfile(self.downloaded_file):
+                selected_path = os.path.normpath(os.path.abspath(self.downloaded_file))
+                subprocess.run(["explorer.exe", "/select,", selected_path], check=False)
+            elif os.path.isdir(self.folder_path):
+                os.startfile(self.folder_path)
+        except Exception:
+            pass
         self.destroy()

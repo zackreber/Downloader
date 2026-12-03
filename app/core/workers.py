@@ -1,7 +1,7 @@
 import threading
 from collections.abc import Callable
 
-from app.core.engine import DownloadResult, MediaDownloadEngine
+from app.core.engine import DownloadResult, MediaDownloadEngine, stop_flag
 
 
 def start_download_thread(
@@ -15,9 +15,22 @@ def start_download_thread(
     on_log: Callable[[str], None],
     on_success: Callable[[DownloadResult], None],
     on_error: Callable[[str], None],
+    on_cancel: Callable[[], None] = None,  # Callback для сброса флага после прерывания
 ) -> threading.Thread:
     def worker() -> None:
         try:
+            # Проверка флага остановки перед началом загрузки
+            if stop_flag.is_set():
+                if on_log:
+                    on_log("⏸ Загрузка отменена пользователем")
+                result = DownloadResult(
+                    success=False,
+                    message="Загрузка отменена пользователем",
+                    save_path=save_path,
+                )
+                on_error(result.message)
+                return
+
             result = engine.download(
                 url=url,
                 save_path=save_path,
@@ -29,10 +42,26 @@ def start_download_thread(
             if result.success:
                 on_success(result)
             else:
-                on_error(result.message)
+                # Проверка флага остановки перед обработкой ошибки
+                if stop_flag.is_set():
+                    if on_log:
+                        on_log("⏸ Загрузка отменена пользователем")
+                    on_error("Загрузка отменена пользователем")
+                else:
+                    on_error(result.message)
+
+            # Вызываем callback для сброса флага после завершения загрузки (только при прерывании)
+            if stop_flag.is_set() and on_cancel:
+                on_cancel()
         except Exception as exc:
             err_str = str(exc)
-            on_error(err_str)
+            # Проверка флага остановки при исключении
+            if stop_flag.is_set():
+                if on_log:
+                    on_log("⏸ Загрузка отменена пользователем")
+                on_error("Загрузка отменена пользователем")
+            else:
+                on_error(err_str)
 
     t = threading.Thread(target=worker, daemon=True)
     t.start()

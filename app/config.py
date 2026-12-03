@@ -31,14 +31,24 @@ def load_config(config_path: Path = CONFIG_FILE) -> dict[str, Any]:
     return {}
 
 
-def save_config(data: dict[str, Any], config_path: Path = CONFIG_FILE) -> bool:
+def save_config(data: dict[str, Any], config_path: Path = CONFIG_FILE) -> tuple[bool, str | None]:
+    """Сохранить конфигурацию. Возвращает (успех, сообщение об ошибке)."""
     try:
         with open(config_path, "w", encoding="utf-8") as f:
             json.dump(data, f, ensure_ascii=False, indent=4)
-        return True
-    except (OSError, Exception) as e:
-        print(f"Ошибка сохранения конфигурации: {e}")
-        return False
+        return True, None
+    except OSError as e:
+        error_msg = f"Не удалось сохранить конфигурацию в {config_path}: {e}"
+        # Безопасный доступ к errno (может отсутствовать на некоторых платформах)
+        errno = getattr(e, "errno", None)
+        if errno == 28:
+            error_msg += " (недостаточно места на диске)"
+        elif errno in (13, 1):
+            error_msg += " (отсутствуют права доступа)"
+        return False, error_msg
+    except Exception as e:
+        error_msg = f"Неожиданная ошибка при сохранении конфигурации: {e}"
+        return False, error_msg
 
 
 def get_ffmpeg_dir() -> str:

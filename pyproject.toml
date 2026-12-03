@@ -1,7 +1,8 @@
 [project]
 name = "downloader"
-version = "1.0.2.1"
+version = "1.0.2.3"
 requires-python = ">=3.11"
+description = "Media downloader for YouTube, TikTok and other platforms"
 
 [tool.ruff]
 target-version = "py311"

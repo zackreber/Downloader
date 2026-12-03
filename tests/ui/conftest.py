@@ -4,7 +4,7 @@ import tkinter as tk
 import pytest
 
 
-@pytest.fixture(scope="session")
+@pytest.fixture
 def root():
     try:
         app = tk.Tk()
@@ -14,4 +14,5 @@ def root():
         return
     yield app
     with contextlib.suppress(Exception):
+        app.update_idletasks()
         app.destroy()

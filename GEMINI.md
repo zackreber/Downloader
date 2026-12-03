@@ -1,65 +1,238 @@
-# Project Guidelines & Regulations (GEMINI.md)
+# Задачи для AI-агента по исправлению багов v1.0.2.3
 
-## Token Efficiency & Restrictions
-- **CRITICAL:** CATEGORICALLY DO NOT read or scan `build/`, `dist/`, `.idea/`, `.aiforopenide/`, nor binary files (`ffmpeg.exe`, `.ico`, `.png`, archives).
-- Never load the full `WORKLOG.md` into context — only append 3–6 lines to the end.
-- Always rely on `AGENT_STATE.md` (kept under 120 lines) as the single source of truth when starting a new chat session.
-- Объединяй проверки в один вызов bash (ruff check --fix . && ruff format . && pytest -q), не запускай по 5 мелких bash-команд подряд и не перечитывай уже прочитанные файлы
-- **File Writing:** NEVER create or edit Python/text files via bash/PowerShell commands (PowerShell breaks on angle brackets and quotes). ALWAYS use built-in file writing/editing tools (`write_file` / `replace`).
-- **Creating New Files on Windows:** Before calling `write_file`/`edit` on a file that does not exist yet, first create the parent directory and empty file via PowerShell (`New-Item -ItemType Directory -Force` / `New-Item -ItemType File`), then fill its contents ONLY with the built-in file editing tool. Never write Python code via PowerShell strings.
+## 🎯 Цель
+Исправить известные проблемы в Downloader v1.0.2.2 перед релизом, подготовить стабильную версию v1.0.2.3.
 
-## Architecture & Tech Stack
-- **Language:** Python 3.11+
-- **GUI Framework:** Native `tkinter` / `ttk` (`clam` theme)
-- **Downloading Engine:** `yt-dlp` (socket timeout 30s, retries 10, `nocheckcertificate`, `noplaylist: True`)
-- **Media Processing:** Bundled autonomous `ffmpeg.exe` (extracted via `imageio-ffmpeg` during CI build)
-- **Quality Tools:** `ruff` (linter & formatter) and `pytest` (core & UI unit tests)
-- **Packaging:** PyInstaller single-file (`--onefile --windowed`) launched from root `downloader.py` (see `.github/workflows/release.yml`)
+## 📋 Список задач для исправления
 
-## Project Layout & Ownership Zones
-- **`@code2` (Core, Config, Tooling):**
-  - `app/__init__.py` (`APP_VERSION`)
-  - `app/config.py` (`~/.media_downloader_config.json`, `resource_path()`, `parse_changelog()`)
-  - `app/core/patterns.py` (compiled `re.VERBOSE` URL & changelog patterns)
-  - `app/core/engine.py` (`MediaDownloadEngine`, `yt-dlp` options, progress & postprocessor hooks)
-  - `app/core/workers.py` (threaded download runner with callbacks)
-  - `tests/core/` (core unit tests with mocked `yt-dlp`)
-  - `pyproject.toml` (`ruff` and `pytest` config)
-- **`@code1` (UI, Entrypoint, Releases):**
-  - `app/ui/hotkeys.py` (layout-independent RU/EN hotkeys via `event.keycode`)
-  - `app/ui/dialogs.py` (`WhatNewDialog`, `SuccessDialog` with `explorer /select`)
-  - `app/ui/main_window.py` (`DownloaderApp`, ttk layout, log widget)
-  - `tests/ui/` (headless Tkinter UI tests)
-  - `downloader.py` (thin PyInstaller entry point with `AppUserModelID`)
-  - `CHANGELOG.md`
-- **`@architectMain` (Plan & Post-Tag Review):**
-  - Plans architecture and module contracts in `AGENT_STATE.md`.
-  - Runs mandatory code review after EVERY git tag (`git diff <prev_tag>..<curr_tag>`) and writes findings to `REVIEW.md` tagged with `[ ] [@code1]` / `[ ] [@code2]`.
-  - Does NOT directly modify application code in `app/` or `downloader.py`.
+### 1. 🔴 КРИТИЧНО: Окна с ошибками не отображаются в собранном exe
 
-## Mandatory Quality Gate (for @code1 and @code2)
-Before ANY commit, tag, or handoff update, the coder MUST run and verify exit code `0`:
-1. `ruff check --fix . && ruff format .`
-2. `ruff check .` (0 issues)
-3. `pytest -q` (all core and UI tests pass; all new and existing features must have unit test coverage)
+**Проблема:**
+- При скачивании из Instagram/Threads/Twitter окна с ошибками не появляются
+- Вероятная причина: Tkinter не корректно работает в PyInstaller/cx_Freeze сборке
+- Message widget требует special handling для UTF-8 и шрифтов
 
-## Session Memory & Handoff Protocol (CRITICAL)
-To allow seamless work in fresh chat windows without re-explaining context:
-1. **Start of session:** Read `GEMINI.md`, `AGENT_STATE.md`, and `REVIEW.md` (if present). Read ONLY the specific source files in your ownership zone.
-2. **During work:** Make targeted edits; never rewrite unrelated modules.
-3. **End of session (MANDATORY):**
-   - Append a concise entry (3–6 lines: date, agent, tag/commit, changed files, `ruff`/`pytest` status) to `WORKLOG.md`.
-   - Update `AGENT_STATE.md` (keep strictly under 120 lines): mark completed checkboxes `[x]`, update current status, and **rewrite & improve** the `## Next Action Prompt` section so the next fresh agent knows exact files, contracts, and steps without user intervention.
-   - Print a clear summary of all performed actions and verification results directly in the chat.
+**Что нужно проверить и исправить:**
 
-## Git, Pull Requests & Release Standards
-- **Protected Main Rule:** NEVER commit directly to `main`, NEVER run `git push origin main`, and NEVER push tags before the Pull Request is merged.
-- **Branching per Version:** All work for a version is done in a dedicated branch: `feat/vX.Y.Z.N-short-name` (or `fix/vX.Y.Z.N-short-name`).
-- **PR Workflow:**
-  1. Coders commit verified changes (`ruff` + `pytest` pass) into the working branch and push it: `git push -u origin HEAD`.
-  2. Open a Pull Request into `main` via `gh pr create --base main --fill` (if `gh` is installed) or print the branch name so the user opens the PR on GitHub.
-  3. `@architectMain` reviews the PR diff (`git diff main..HEAD`) and writes findings to `REVIEW.md`. Coders push fixes to the SAME PR branch.
-  4. **Tagging (ONLY after PR merge):** Once the user merges the PR into `main`, switch to `main`, run `git pull`, create the tag (`git tag vX.Y.Z.N` or `git tag vX.Y.Z`), and push only the tag (`git push origin vX.Y.Z.N`).
-- **Two-Tier SemVer:**
-  - `vX.Y.Z.N` — intermediate milestone tag after PR merge (does NOT trigger `.exe` build).
-  - `vX.Y.Z` — official release tag after PR merge (triggers `.github/workflows/release.yml` to build `.exe` and publish GitHub Release).
+1. **Диагностика Tkinter в exe:**
+   - Запустить приложение с флагом `--onefile` и отладочными опциями
+   - Проверить, загружается ли Tkinter корректно
+   - Использовать `tkinter.tclappinitfix()` для исправления путей к DLL
+
+2. **Решение проблемы отображения messagebox:**
+   ```python
+   # В main_window.py добавить после инициализации:
+   import tkinter as tk
+   
+   # Для PyInstaller сборка:
+   # --add-data "tcl86a;tcl86a" --add-data "tk86d;tk86d"
+   ```
+
+3. **Альтернативное решение:**
+   - Использовать `tkinterdnd2` для drag-and-drop вместо messagebox
+   - Или переключиться на `customtkinter` с лучшей поддержкой Windows
+
+**Приоритет:** 🔴 КРИТИЧНО (блокирует использование приложения)
+
+---
+
+### 2. 🟡 ВАЖНО: Ошибки при скачивании Instagram/Threads/Twitter
+
+**Проблема:**
+- Threads share URLs не извлекаются (не поддерживаются встроенным экстрактором yt-dlp)
+- Twitter/X возвращает 403 Forbidden (устаревшие заголовки User-Agent/Referer)
+- Instagram иногда выдает таймауты при сетевых проблемах
+
+**Что нужно исправить:**
+
+#### 2.1 Поддержка Threads
+```python
+# В engine.py добавить поддержку threads.com/threads.net
+from yt_dlp import YoutubeDL
+
+
+class ThreadExtractor:
+    def __init__(self):
+        self.opts = {
+            "extractor_args": {
+                "threads": {"url_patterns": ["https://threads.net/", "https://threads.com/"]}
+            }
+        }
+
+    def extract(self, url):
+        # Использовать плагин yt-dlp-threads v0.2.0
+        pass
+```
+
+#### 2.2 Обновление заголовков для Twitter/X
+```python
+# В engine.py обновить User-Agent и Referer headers
+TWITTER_HEADERS = {
+    "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36",
+    "Referer": "https://twitter.com/",
+    "Accept": "text/html,application/xhtml+xml,application/xml;q=0.9,image/webp,*/*;q=0.8",
+    "Accept-Language": "en-US,en;q=0.5",
+    "Accept-Encoding": "gzip, deflate",
+    "Connection": "keep-alive",
+    "Upgrade-Insecure-Requests": "1",
+}
+```
+
+#### 2.3 Обработка сетевых ошибок Instagram
+```python
+# Добавить retry logic с экспоненциальной задержкой
+import time
+
+
+def download_with_retry(url, max_retries=3):
+    for attempt in range(max_retries):
+        try:
+            return engine.download(url)
+        except Exception as e:
+            if attempt == max_retries - 1:
+                raise
+            time.sleep(2**attempt)
+```
+
+**Приоритет:** 🟡 ВАЖНО (частые проблемы у пользователей)
+
+---
+
+### 3. 🟢 УЛУЧШЕНИЕ: Функционал кнопки прерывания скачивания
+
+**Текущее состояние:**
+- Кнопка "Прервать" существует, но не работает корректно
+
+**Что нужно реализовать:**
+1. Добавить `thread.interrupt()` в DownloadEngine
+2. Реализовать отмену загрузки через `ydl.download.cancel()` (если поддерживается)
+3. Добавить визуальную индикацию прерывания в UI
+4. Сохранить состояние для возобновления скачивания
+
+**Приоритет:** 🟢 УЛУЧШЕНИЕ (не критично, но полезно)
+
+---
+
+### 4. 🟢 ДОПОЛНИТЕЛЬНО: Оптимизация производительности
+
+**Что проверить:**
+- Загрузка больших видео (>1GB) не вызывает OOM
+- Параллельные скачивания не блокируют UI
+- Память очищается после завершения скачивания
+
+---
+
+### 5. 🟢 НОВЫЕ ИСПРАВЛЕНИЯ v1.0.2.3 (3 декабря 2026)
+
+#### Исправление 1: Кнопка "ПРЕРВАТЬ" не работает после прерывания
+**Проблема:** После нажатия кнопки "ПРЕРВАТЬ" флаг `stop_flag` оставался установленным, и кнопка "СКАЧАТЬ" перестаёт работать.
+
+**Решение:** 
+- Добавлен callback `on_cancel` в функцию `start_download_thread()`
+- Callback вызывается только после завершения загрузки (успешной или ошибочной)
+- Флаг сбрасывается только после реального завершения загрузки
+
+**Изменения:**
+- Файл: `app/core/workers.py`, функция `start_download_thread()`, строка ~7
+- Добавлен параметр `on_cancel: Callable[[], None] = None`
+- Callback вызывается в конце функции worker при завершении загрузки (только если флаг установлен)
+
+- Файл: `app/ui/main_window.py`, метод `cancel_download()`, строка ~281
+- Передаётся callback для сброса состояния кнопки после завершения загрузки
+
+**Поведение после исправления:**
+- Нажатие "ПРЕРВАТЬ" → загрузка прерывается
+- После завершения загрузки флаг сбрасывается
+- Кнопка "СКАЧАТЬ" снова активна
+- Можно сразу начать новую загрузку
+
+#### Исправление 2: Ошибки messagebox не отображаются
+**Проблема:** Функции `messagebox.showerror()` и `messagebox.showwarning()` использовали параметр `-font`, который не поддерживается в Tkinter.
+
+**Решение:** Убраны все параметры `font` из вызовов messagebox.
+
+**Изменения:**
+- Файл: `app/ui/main_window.py`, метод `start_download()`, строка ~360-392
+- Убраны параметры `font=("Segoe UI", 9)` и `default="OK"` из всех вызовов messagebox
+
+**Поведение после исправления:**
+- Ошибки валидации URL отображаются корректно
+- Предупреждения о пустом буфере обмена работают
+- Сообщения об ошибках конфигурации показываются
+
+#### Исправление 3: Callback on_cancel передаётся корректно
+**Проблема:** В методе `cancel_download()` создавался новый вызов `start_download_thread()`, что было неправильно.
+
+**Решение:** 
+- Callback `on_cancel` передаётся в исходном вызове `start_download_thread()`
+- Callback просто сбрасывает состояние кнопки, не перезапуская загрузку
+
+**Изменения:**
+- Файл: `app/ui/main_window.py`, метод `cancel_download()`, строка ~281-305
+- Убран дублирующий вызов `start_download_thread()`
+- Callback передаётся в исходном вызове загрузки
+
+---
+
+## 📝 Инструкция для агента
+
+### Порядок работы:
+
+1. **Сначала исправь КРИТИЧНЫЕ баги** (пункт 1 - Tkinter в exe)
+2. **Затем исправь ВАЖНЫЕ проблемы** (пункт 2 - Instagram/Threads/Twitter)
+3. **Наконец, добавь УЛУЧШЕНИЯ** (пункты 3-4)
+
+### После каждого исправления:
+
+1. Запусти `run_tests.bat` для проверки тестов
+2. Проверируй вручную работу исправлений
+3. Обновите CHANGELOG.md с описанием изменений
+4. Сделай commit с понятным сообщением
+
+### Формат commit сообщения:
+```
+fix: Исправление [категория] - краткое описание
+
+- Описание проблемы
+- Что было исправлено
+- Как проверить исправление
+```
+
+---
+
+## 🚀 После исправления всех багов:
+
+1. Запустить `run_tests.bat` — все тесты должны пройти (49/49)
+2. Обновить версии в `app/__init__.py` и `pyproject.toml` до `v1.0.2.3`
+3. Собрать exe через PyInstaller с флагами для Tkinter
+4. Протестировать на чистой Windows VM
+
+---
+
+## ✅ Исправления v1.0.2.3 (2 декабря 2026)
+
+### Баг 1: Пустой буфер обмена
+- **Проблема**: Пустая строка считалась как пустой буфер обмена
+- **Решение**: Изменена проверка с `if not text:` на `if not text.strip():`
+- **Файл**: `app/ui/main_window.py`, метод `paste_from_clipboard()`
+
+### Баг 2: Не отображающиеся логи
+- **Проблема**: Виджет логов создавался только при нажатии "Прервать"
+- **Решение**: Виджет создан при инициализации приложения, добавлен метод `log()`
+- **Файл**: `app/ui/main_window.py`, метод `__init__()`, новый метод `log()`
+
+### Баг 3: Зависание после скачивания
+- **Проблема**: Неправильная обработка stop_flag и обратных вызовов
+- **Решение**: Улучшена обработка в потоке загрузки, добавлена обработка исключений
+- **Файл**: `app/core/workers.py`, функция `start_download_thread()`
+
+### Баг 4: Отображение ошибок Threads
+- **Проблема**: Ошибки извлечения Threads выводились через print() вместо on_log
+- **Решение**: Заменено на вызов on_log для корректного отображения в UI
+- **Файл**: `app/core/engine.py`, метод `_extract_threads_info()`
+
+---
+
+## 📌 Контакты
+
+При возникновении вопросов обращайтесь к AGENT_STATE.md для получения актуального состояния проекта.

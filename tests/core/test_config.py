@@ -1,3 +1,4 @@
+import contextlib
 from pathlib import Path
 from unittest.mock import patch
 
@@ -8,7 +9,9 @@ from app.config import load_config, parse_changelog, resource_path, save_config
 def test_load_save_config(tmp_path):
     cfg_file = tmp_path / "config.json"
     data = {"save_dir": str(tmp_path)}
-    assert save_config(data, cfg_file) is True
+    success, error_msg = save_config(data, cfg_file)
+    assert success is True
+    assert error_msg is None
     loaded = load_config(cfg_file)
     assert loaded == data
 
@@ -18,11 +21,49 @@ def test_load_config_missing(tmp_path):
     assert load_config(cfg_file) == {}
 
 
-def test_save_config_oserror(tmp_path):
+def test_save_config_success_returns_tuple(tmp_path):
+    cfg_file = tmp_path / "config.json"
+    success, error_msg = save_config({"a": 1}, cfg_file)
+    assert success is True
+    assert error_msg is None
+
+
+def test_save_config_oserror_returns_error_message(tmp_path):
     cfg_file = tmp_path / "config.json"
     with patch("builtins.open", side_effect=OSError("Disk full")):
-        result = save_config({"a": 1}, cfg_file)
-        assert result is False
+        success, error_msg = save_config({"a": 1}, cfg_file)
+        assert success is False
+        assert error_msg is not None
+        assert "Не удалось сохранить" in error_msg
+
+
+def test_save_config_permission_error(tmp_path):
+    cfg_file = tmp_path / "config.json"
+    # Создаём файл без прав на запись (работает только на Unix)
+    if hasattr(cfg_file, "write_text") and "mode" in str(cfg_file.write_text.__code__.co_varnames):
+        with contextlib.suppress(TypeError):
+            cfg_file.write_text("x", mode=0o444)
+    else:
+        cfg_file.write_text("x")
+
+    with patch("builtins.open", side_effect=PermissionError()):
+        success, error_msg = save_config({"a": 1}, cfg_file)
+        assert success is False
+        assert error_msg is not None
+        # Проверяем, что сообщение содержит информацию об ошибке
+        assert (
+            "permission" in error_msg.lower()
+            or "права" in error_msg.lower()
+            or "denied" in error_msg.lower()
+        )
+
+
+def test_save_config_unexpected_error(tmp_path):
+    cfg_file = tmp_path / "config.json"
+    with patch("builtins.open", side_effect=Exception("Unexpected")):
+        success, error_msg = save_config({"a": 1}, cfg_file)
+        assert success is False
+        assert error_msg is not None
 
 
 def test_resource_path():
@@ -55,7 +96,7 @@ def test_version_consistency():
                 break
 
     assert pyproject_version == APP_VERSION
-    assert APP_VERSION == "1.0.2.1"
+    assert APP_VERSION == "1.0.2.3"
 
     # Check CHANGELOG.md contains header for APP_VERSION
     changelog_path = root_dir / "CHANGELOG.md"

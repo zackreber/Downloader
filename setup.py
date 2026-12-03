@@ -16,7 +16,7 @@ include_files = [
 
 setup(
     name="Downloader",
-    version="1.0.2.2",
+    version="1.0.3",
     description="Медиа-загрузчик для YouTube, TikTok и других платформ",
     options={
         "build_exe": {

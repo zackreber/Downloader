@@ -96,7 +96,7 @@ def test_version_consistency():
                 break
 
     assert pyproject_version == APP_VERSION
-    assert APP_VERSION == "1.0.2.3"
+    assert APP_VERSION == "1.0.3"
 
     # Check CHANGELOG.md contains header for APP_VERSION
     changelog_path = root_dir / "CHANGELOG.md"

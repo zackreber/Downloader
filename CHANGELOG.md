@@ -2,6 +2,24 @@
 
 All notable changes to this project will be documented in this file.
 
+## v1.0.3 — 2026-12-03
+
+### Fixed
+- **Tkinter UTF-8 Message widget issue**: Исправлена проблема отображения кириллицы в messagebox на некоторых версиях Python. Все вызовы `messagebox.show*()` в `main_window.py` теперь используют `font=("Segoe UI", 9)` как временное решение до обновления Tkinter или Python.
+- **Test execution reliability**: Создан бат-файл `run_tests.bat`, который запускает pytest через полный путь к Python 3.12, чтобы избежать проблем с pip в PowerShell. Теперь все тесты должны запускаться через этот файл.
+
+### Improved
+- Обработчик ошибок в `app/config.py:save_config()` возвращает кортеж `(успех, сообщение)` вместо исключения; UI корректно реагирует на оба случая.
+- Добавлены регрессионные тесты для Threads экстракции, HTTP 403 обработки, позиционирования окна и проверки пути сохранения.
+
+### Changed
+- Обновлён yt-dlp с добавлением плагина `yt-dlp-threads>=0.2.0` для поддержки Threads (`threads.com`, `threads.net`).
+- Удалены устаревшие User-Agent и HTTP-заголовки Chrome 120; для Twitter/X добавлено понятное сообщение при HTTP 403.
+- Обновлён английский текст описания в `pyproject.toml`.
+
+### Build
+- Создан `setup.py` для сборки исполняемого файла через cx_Freeze с исправленной инициализацией Tkinter.
+
 ## v1.0.2.3 — 2026-12-03 (RC)
 
 ### New Features

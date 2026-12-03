@@ -1,0 +1,17 @@
+README.md
+pyproject.toml
+setup.py
+app/__init__.py
+app/config.py
+app/core/__init__.py
+app/core/engine.py
+app/core/patterns.py
+app/core/workers.py
+app/ui/__init__.py
+app/ui/dialogs.py
+app/ui/hotkeys.py
+app/ui/main_window.py
+downloader.egg-info/PKG-INFO
+downloader.egg-info/SOURCES.txt
+downloader.egg-info/dependency_links.txt
+downloader.egg-info/top_level.txt

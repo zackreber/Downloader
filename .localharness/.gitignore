@@ -1,0 +1,11 @@
+# LocalHarness state for this project: sessions, memory, logs and generated pictures. Git ignores it.
+# Yours to commit: config.yaml, overrides.yaml, agents/*.yaml, plugins/README.md.
+agents/*/
+artifacts/
+autoresearch/
+audit.jsonl
+.repl_history
+*.db
+*.db-shm
+*.db-wal
+*.log

@@ -1,0 +1,34 @@
+# LocalHarness workspace config — this project's own layer.
+#
+# The specific beats the general: any key you set here wins over your machine-wide
+# ~/.localharness/config.yaml, and the machine-wide layer still governs everything this
+# file is silent about. Empty is a valid, useful state — the workspace already scopes
+# this project's memory, sessions and logs without a single setting below.
+#
+# The full merge order, lowest priority first:
+#   ~/.localharness/config.yaml  <  ~/.localharness/overrides.yaml
+#     <  .localharness/config.yaml  <  .localharness/overrides.yaml
+#
+# Two rules that do NOT follow "workspace wins", on purpose:
+#   * org.permissions.deny_patterns UNIONS across layers. Safety accumulates; a workspace
+#     can add a denial but can never remove one your machine set.
+#   * provider: is hardware truth and belongs to the machine. Leave it out of this file;
+#     `localharness init` and `/model` always write the global layer.
+#
+# Uncomment what you need.
+#
+# org:
+#   log_level: debug
+#   permissions:
+#     mode: read-only         # this project's sessions never write, edit, or run shell
+#   context:
+#     compaction_threshold_pct: 85.0
+# memory:
+#   enabled: false            # memory off for THIS project only: no store, no memory tools
+#
+# Per-agent settings live in .localharness/agents/<name>.yaml, not here. The one people
+# look for first:
+#   memory:
+#     recall_scope: workspace   # workspace (default) | global | both
+#   ...controls which memory store a session in this project RECALLS from. It moves reads
+#   only — a session always writes to this project's own store whatever it says.

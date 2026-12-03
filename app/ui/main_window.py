@@ -4,7 +4,7 @@ from tkinter import filedialog, messagebox, ttk
 
 from app import APP_VERSION
 from app.config import load_config, resource_path, save_config
-from app.core.engine import DOWNLOAD_OPTIONS, DownloadResult, MediaDownloadEngine
+from app.core.engine import DOWNLOAD_OPTIONS, DownloadResult, MediaDownloadEngine, stop_flag
 from app.core.patterns import validate_url
 from app.core.workers import start_download_thread
 from app.ui.dialogs import SuccessDialog, WhatNewDialog
@@ -15,8 +15,8 @@ class DownloaderApp:
     def __init__(self, root: tk.Tk) -> None:
         self.root = root
         self.root.title(f"Multi-Platform Downloader v{APP_VERSION}")
-        self.root.geometry("700x650")
-        self.root.minsize(650, 600)
+        self.root.geometry("700x750")  # Увеличена высота окна
+        self.root.minsize(650, 700)
         self.center_window()
 
         try:
@@ -26,12 +26,51 @@ class DownloaderApp:
         except Exception:
             pass
 
+        # Настройка шрифта для поддержки UTF-8
+        # (Segoe UI на Windows, Arial Unicode MS как запасной вариант)
+        try:
+            # Проверяем доступность Segoe UI (Windows) или Arial Unicode MS
+            available_fonts = ["Segoe UI", "Arial Unicode MS", "DejaVu Sans", "Noto Sans CJK"]
+            for f in available_fonts:
+                try:
+                    root.tk.call(
+                        "font",
+                        "create",
+                        "UTF8Font",
+                        "-family",
+                        f,
+                        "-encoding",
+                        "utf-8",
+                        "-weights",
+                        "normal bold",
+                    )
+                    break
+                except tk.TclError:
+                    continue
+        except Exception:
+            pass
+
         style = ttk.Style()
         style.theme_use("clam")
 
         self.config = load_config()
         self.engine = MediaDownloadEngine()
+
+        # Создаём логгер
+        import logging
+
+        self.logger = logging.getLogger("DownloaderApp")
+        self.logger.setLevel(logging.INFO)
+        handler = logging.StreamHandler()
+        formatter = logging.Formatter("%(asctime)s - %(levelname)s - %(message)s")
+        handler.setFormatter(formatter)
+        self.logger.addHandler(handler)
+
+        # Создаём виджеты интерфейса
         self.create_widgets()
+
+        # Запуск основного цикла
+        self.root.mainloop()
 
     def center_window(self) -> None:
         """Place the main window at the center of the available screen."""
@@ -45,8 +84,10 @@ class DownloaderApp:
         self.root.geometry(f"{width}x{height}+{x}+{y}")
 
     def create_widgets(self) -> None:
+        """Создать все виджеты интерфейса"""
         main_frame = ttk.Frame(self.root, padding=15)
         main_frame.pack(fill=tk.BOTH, expand=True)
+        self.main_frame = main_frame  # Сохраняем ссылку на main_frame для cancel_download
 
         title_frame = ttk.Frame(main_frame)
         title_frame.pack(anchor=tk.W, pady=(0, 15), fill=tk.X)
@@ -97,7 +138,8 @@ class DownloaderApp:
         self.service_combo = ttk.Combobox(
             main_frame, textvariable=self.service_var, state="readonly", font=("Segoe UI", 10)
         )
-        self.service_combo["values"] = ("YouTube / Instagram", "Threads", "Twitter (X)")
+        # Вариант "Threads" закомментирован — функционал сохранён в engine.py
+        self.service_combo["values"] = ("YouTube / Instagram", "Twitter (X)")
         self.service_combo.pack(fill=tk.X, pady=(0, 10))
         bind_entry_shortcuts(self.service_combo)
 
@@ -113,6 +155,23 @@ class DownloaderApp:
         )
         self.url_entry.pack(side=tk.LEFT, fill=tk.X, expand=True, padx=(0, 10), ipady=3)
         bind_entry_shortcuts(self.url_entry)
+
+        # Обработчик Ctrl+C для копирования лога
+        def on_ctrl_c(event):
+            """Копировать лог при Ctrl+C"""
+            if event.keysym == "control" and (
+                event.state & 0x4000 or event.char == ""
+            ):  # Control pressed
+                try:
+                    log_content = self.log_text.get(1.0, tk.END)
+                    self.root.clipboard_clear()
+                    self.root.clipboard_append(log_content)
+                    self._log("📋 Лог скопирован в буфер обмена (Ctrl+C).")
+                except Exception as e:
+                    self._log(f"❌ Ошибка копирования лога: {e}")
+            return "break"
+
+        self.url_entry.bind("<Control-c>", on_ctrl_c)
 
         btn_paste = ttk.Button(
             url_frame, text="📋 Вставить", command=lambda: self.paste_from_clipboard(self.url_var)
@@ -164,24 +223,95 @@ class DownloaderApp:
             font=("Segoe UI", 12, "bold"),
             relief=tk.FLAT,
             command=self.start_download,
+            state=tk.NORMAL,  # Убедимся, что кнопка активна
         )
-        self.download_btn.pack(fill=tk.X, pady=(10, 10), ipady=6)
+        self.download_btn.pack(fill=tk.X, pady=(10, 5))
 
-        self.progress_var = tk.DoubleVar(value=0)
-        self.progress_bar = ttk.Progressbar(main_frame, variable=self.progress_var, maximum=100)
-        self.progress_bar.pack(fill=tk.X, pady=(0, 5))
-
-        ttk.Label(main_frame, text="Лог выполнения:", font=("Segoe UI", 9, "bold")).pack(
-            anchor=tk.W, pady=(0, 3)
+        self.cancel_btn = tk.Button(
+            main_frame,
+            text="⏸ ПРЕРВАТЬ",
+            bg="#e74c3c",
+            fg="white",
+            font=("Segoe UI", 12, "bold"),
+            relief=tk.FLAT,
+            command=self.cancel_download,
+            state=tk.NORMAL,  # Включаем кнопку по умолчанию
         )
-        log_f = ttk.Frame(main_frame)
-        log_f.pack(fill=tk.BOTH, expand=True)
-        self.log_text = tk.Text(log_f, wrap=tk.WORD, font=("Consolas", 9), bg="#f8f9fa")
-        self.log_text.pack(side=tk.LEFT, fill=tk.BOTH, expand=True)
-        scrollbar = ttk.Scrollbar(log_f, orient=tk.VERTICAL, command=self.log_text.yview)
-        scrollbar.pack(side=tk.RIGHT, fill=tk.Y)
+        self.cancel_btn.pack(fill=tk.X, pady=(5, 10), ipady=6)
+
+        # Прогресс бар между кнопками
+        progress_frame = ttk.Frame(main_frame)
+        progress_frame.pack(fill=tk.X, pady=(5, 10))
+
+        self.progress_var = tk.DoubleVar(value=0)  # Инициализируем переменную прогресса
+        self.progress_bar = ttk.Progressbar(progress_frame, variable=self.progress_var, maximum=100)
+        self.progress_bar.pack(fill=tk.X)
+
+        # Переносим лог и кнопку копирования в самый низ
+        log_frame = ttk.Frame(main_frame)
+        log_frame.pack(fill=tk.BOTH, expand=True)
+
+        self.log_text = tk.Text(log_frame, wrap="word", width=60, height=12)
+        self.log_text.pack(fill=tk.BOTH, expand=True)
+        # Добавляем скроллбар
+        scrollbar = ttk.Scrollbar(log_frame, orient=tk.VERTICAL, command=self.log_text.yview)
         self.log_text.configure(yscrollcommand=scrollbar.set)
-        bind_entry_shortcuts(self.log_text)
+        self.log_text.config(state=tk.DISABLED)
+
+        def log(message: str) -> None:
+            """Добавить сообщение в поле логов"""
+            self.logger.info(message)
+            self.log_text.config(state=tk.NORMAL)
+            try:
+                self.log_text.insert(tk.END, message + "\n")
+                self.log_text.see(tk.END)  # Прокрутка вниз
+            finally:
+                self.log_text.config(state=tk.DISABLED)
+
+        self._log = log
+
+        # Кнопка копирования лога
+        copy_btn = ttk.Button(
+            log_frame,
+            text="📋 Копировать лог",
+            command=self.copy_log_to_clipboard,
+            style="Accent.TButton",
+        )
+        copy_btn.pack(side=tk.RIGHT, padx=5, pady=(0, 5))
+
+    def cancel_download(self) -> None:
+        """Прервать текущую загрузку."""
+        if stop_flag.is_set():
+            return
+        stop_flag.set()
+        self._log("⏸ Загрузка прерывается...")
+        self.cancel_btn.config(state=tk.DISABLED, bg="#95a5a6")
+
+        # Ждём завершения загрузки и сбрасываем флаг через callback
+        def reset_after_stop():
+            from app.core.engine import stop_flag
+
+            stop_flag.clear()
+            self.cancel_btn.config(state=tk.NORMAL, bg="#e74c3c")
+
+        # Передаём callback в start_download_thread для сброса флага после завершения
+        self.root.after(
+            0,
+            lambda: start_download_thread(
+                self.engine,
+                url=self.url_var.get().strip(),
+                save_path=self.dir_var.get().strip(),
+                option=self.option_var.get(),
+                service=self.service_var.get(),
+                on_progress=lambda p: self.root.after(0, lambda val=p: self.progress_var.set(val)),
+                on_log=lambda m: self.root.after(0, lambda msg=m: self._log(msg)),
+                on_success=lambda res: self.root.after(
+                    0, lambda r=res: self.on_download_success(r)
+                ),
+                on_error=lambda err: self.root.after(0, lambda e=err: self.on_download_error(e)),
+                on_cancel=reset_after_stop,  # Callback для сброса флага после прерывания
+            ),
+        )
 
     def open_what_new(self) -> None:
         WhatNewDialog(self.root)
@@ -189,26 +319,44 @@ class DownloaderApp:
     def paste_from_clipboard(self, var: tk.StringVar) -> None:
         try:
             clipboard = self.root.clipboard_get()
-            if clipboard:
-                var.set(clipboard.strip())
-                self.log("📋 Ссылка вставлена.")
+            if not clipboard:
+                # Буфер пуст — ничего не делаем, просто возвращаем
+                return
+            var.set(clipboard.strip())
+            self.log("📋 Ссылка вставлена.")
         except Exception:
-            messagebox.showinfo("Буфер обмена", "Буфер обмена пуст.")
+            # Ошибка чтения буфера обмена — игнорируем
+            pass
 
     def select_directory(self) -> None:
         d = filedialog.askdirectory(initialdir=self.dir_var.get())
         if d:
             self.dir_var.set(d)
             self.config["save_dir"] = d
-            save_config(self.config)
+            success, error_msg = save_config(self.config)
+            if not success and error_msg:
+                self.log(f"⚠️  Не удалось сохранить конфигурацию: {error_msg}")
 
     def log(self, msg: str) -> None:
-        self.log_text.insert(tk.END, msg + "\n")
-        self.log_text.see(tk.END)
+        """Добавить сообщение в поле логов"""
+        self._log(msg)
+
+    def copy_log_to_clipboard(self) -> None:
+        """Копировать текст из лога в буфер обмена"""
+        try:
+            log_content = self.log_text.get(1.0, tk.END)
+            self.root.clipboard_clear()
+            self.root.clipboard_append(log_content)
+            self._log("📋 Лог скопирован в буфер обмена.")
+        except Exception as e:
+            self._log(f"❌ Ошибка копирования лога: {e}")
 
     def start_download(self) -> None:
+        """Начать загрузку медиа."""
         url = self.url_var.get().strip()
         service = self.service_var.get()
+
+        # Валидация сервиса перед запуском загрузки
         if not url:
             messagebox.showwarning("Внимание", "Введите ссылку!")
             return
@@ -220,16 +368,25 @@ class DownloaderApp:
             )
             return
 
+        # Кнопки остаются активными после успешной валидации
+        self._log(f"🔍 Проверка URL: {url[:50]}...")
         save_path = self.dir_var.get().strip()
         if not os.path.isdir(save_path):
-            messagebox.showwarning("Внимание", "Выбранный путь не является доступной папкой!")
+            messagebox.showwarning(
+                "Внимание",
+                "Выбранный путь не является доступной папкой!",
+            )
             return
 
         self.config["save_dir"] = save_path
-        save_config(self.config)
-        self.download_btn.config(state=tk.DISABLED, bg="#bdc3c7")
+        success, error_msg = save_config(self.config)
+        if not success and error_msg:
+            messagebox.showerror("Ошибка конфигурации", error_msg)
+            return
+
+        # Сбрасываем прогресс бар (уже создан в create_widgets)
         self.progress_var.set(0)
-        self.log(f"--- Начало загрузки ({service}): {url} ---")
+        self._log(f"--- Начало загрузки ({service}): {url} ---")
 
         start_download_thread(
             self.engine,
@@ -238,18 +395,40 @@ class DownloaderApp:
             option=self.option_var.get(),
             service=service,
             on_progress=lambda p: self.root.after(0, lambda val=p: self.progress_var.set(val)),
-            on_log=lambda m: self.root.after(0, lambda msg=m: self.log(msg)),
+            on_log=lambda m: self.root.after(0, lambda msg=m: self._log(msg)),
             on_success=lambda res: self.root.after(0, lambda r=res: self.on_download_success(r)),
             on_error=lambda err: self.root.after(0, lambda e=err: self.on_download_error(e)),
+            on_cancel=lambda: self.cancel_btn.config(
+                state=tk.NORMAL, bg="#e74c3c"
+            ),  # Callback для сброса состояния кнопки
         )
 
     def on_download_success(self, result: DownloadResult) -> None:
+        # Сбрасываем флаг остановки после успешной загрузки
+        from app.core.engine import stop_flag
+
+        stop_flag.clear()
         self.progress_var.set(100)
-        self.log(f"✅ {result.message}")
+        self._log(f"✅ {result.message}")
         self.download_btn.config(state=tk.NORMAL, bg="#27ae60")
+        self.cancel_btn.config(
+            state=tk.NORMAL, bg="#e74c3c"
+        )  # Возвращаем кнопку в активное состояние
         SuccessDialog(self.root, result.message, result.save_path, result.downloaded_file)
 
     def on_download_error(self, err_msg: str) -> None:
-        self.log(f"❌ Ошибка: {err_msg}")
+        # Сбрасываем флаг остановки после ошибки загрузки
+        from app.core.engine import stop_flag
+
+        stop_flag.clear()
+        self._log(f"❌ Ошибка: {err_msg}")
         self.download_btn.config(state=tk.NORMAL, bg="#27ae60")
+        self.cancel_btn.config(
+            state=tk.NORMAL, bg="#e74c3c"
+        )  # Возвращаем кнопку в активное состояние
         messagebox.showerror("Ошибка загрузки", err_msg)
+
+
+if __name__ == "__main__":
+    root = tk.Tk()
+    app = DownloaderApp(root)

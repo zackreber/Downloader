@@ -37,7 +37,12 @@ jobs:
     - name: Build with PyInstaller
       run: |
         pyinstaller --onefile --windowed --icon=app_icon.ico --collect-all app --collect-all yt_dlp_plugins --add-binary "ffmpeg.exe;." --add-data "taskbar_icon.ico;." --add-data "info_icon.ico;." --add-data "info_icon.png;." --add-data "CHANGELOG.md;." downloader.py
-
+   
+    - name: Archive executable
+      shell: pwsh
+      run: |
+        Compress-Archive -Path dist/downloader.exe -DestinationPath "dist/Downloader-${{ github.ref_name }}.zip" -Force
+        
     - name: Extract Release Notes from CHANGELOG.md
       shell: python
       run: |
